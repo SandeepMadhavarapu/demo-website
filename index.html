@@ -1,0 +1,2262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Meridian — an interactive architecture experience · Sandeep Madhavarapu</title>
+<meta name="description" content="A house you can build, x-ray, take apart, walk the plan of and light at any hour. An interactive experience demo for architects, developers and estate agents by Sandeep Madhavarapu.">
+<meta name="theme-color" content="#0B0A08"><meta name="color-scheme" content="dark">
+<link rel="canonical" href="https://meridian.sandeep.dev/">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="og.png">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Meridian — interactive architecture & property experiences">
+<meta property="og:description" content="A house you can build, x-ray, take apart, walk the plan of and light at any hour. Interactive experiences for architects, developers and estate agents by Sandeep Madhavarapu.">
+<meta property="og:image" content="og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:site_name" content="Meridian">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Meridian — interactive architecture & property experiences">
+<meta name="twitter:description" content="A building is not a photograph. Build it, x-ray it, take it apart, walk its plan, light it at any hour — then send Sandeep yours.">
+<meta name="twitter:image" content="og.png">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"ProfessionalService","name":"Sandeep Madhavarapu — Interactive Architecture & Property Experiences","description":"Interactive web experiences for architecture practices, property developers and estate agents.","telephone":"+1-571-474-9242","url":"https://meridian.sandeep.dev/","areaServed":"Worldwide","serviceType":"Interactive architecture & real-estate web experiences","provider":{"@type":"Person","name":"Sandeep Madhavarapu","jobTitle":"Creative Developer"}}
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,300..800&family=IBM+Plex+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+/* ============================================================
+   00 · TOKENS
+   ============================================================ */
+:root{
+  --ink:#0B0A08; --ink2:#131210; --paper:#F4F1E9; --paper2:#CEC7B8; --mute:#8C8578; --dim:#5C574E;
+  --sun:#D9924E; --xray:#78C4E8; --line:rgba(244,241,233,.13); --line2:rgba(244,241,233,.3);
+  --disp:"Archivo",-apple-system,sans-serif; --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+  --e:cubic-bezier(.16,.84,.28,1);
+  --gut:clamp(20px,4vw,72px);
+  --textw:46vw;              /* the type territory — the building never enters it */
+  --hdr:clamp(58px,8vh,84px);
+}
+@media(max-width:1023px){ :root{ --textw:100vw } }
+
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;scrollbar-gutter:stable}
+body{margin:0;background:var(--ink);color:var(--paper);font-family:var(--disp);font-variation-settings:"wght" 350;
+  font-size:16px;line-height:1.6;overflow-x:hidden;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+h1,h2,h3,p{margin:0}
+:focus-visible{outline:2px solid var(--sun);outline-offset:3px}
+::selection{background:var(--sun);color:#120E08}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.skip{position:fixed;top:8px;left:8px;z-index:999;padding:10px 16px;background:var(--paper);color:var(--ink);
+  font-family:var(--mono);font-size:12px;transform:translateY(-220%);transition:transform .3s var(--e)}
+.skip:focus{transform:none}
+
+/* ============================================================
+   01 · TYPE SCALE  (eyebrow → headline → copy → instruction)
+   ============================================================ */
+.eyebrow{font-family:var(--mono);font-size:clamp(9px,.62vw,11px);letter-spacing:.26em;text-transform:uppercase;
+  color:var(--mute);display:block;margin-bottom:clamp(10px,1.4vh,18px)}
+.eyebrow b{color:var(--sun);font-weight:400}
+.headline{font-variation-settings:"wght" 640,"wdth" 84;font-size:clamp(27px,3.5vw,58px);line-height:.96;
+  letter-spacing:-.035em;text-transform:uppercase;max-width:16ch}
+.headline.big{font-size:clamp(32px,5vw,86px)}
+.copy{margin-top:clamp(12px,1.8vh,20px);font-size:clamp(14px,.95vw,16.5px);line-height:1.7;color:var(--paper2);max-width:40ch}
+.hint{margin-top:clamp(14px,2vh,22px);font-family:var(--mono);font-size:10px;letter-spacing:.2em;
+  text-transform:uppercase;color:var(--dim);display:flex;gap:16px;flex-wrap:wrap}
+.hint span::before{content:"— ";color:var(--sun)}
+
+/* ============================================================
+   02 · STAGE — one canvas, two territories
+   ============================================================ */
+#scene{position:fixed;inset:0;width:100%;height:100%;z-index:0;display:block;touch-action:pan-y}
+/* directional veil: calms the type territory, leaves the architecture clear */
+#veil{position:fixed;inset:0;z-index:1;pointer-events:none;transition:opacity .5s linear}
+#veil::before{content:"";position:absolute;inset:0;
+  background:linear-gradient(96deg,rgba(11,10,8,.97) 0%,rgba(11,10,8,.95) 22%,rgba(11,10,8,.78) 36%,
+             rgba(11,10,8,.34) 46%,rgba(11,10,8,0) 58%)}
+#veil::after{content:"";position:absolute;inset:0;
+  background:linear-gradient(180deg,rgba(11,10,8,.72) 0%,rgba(11,10,8,0) 18%,rgba(11,10,8,0) 72%,rgba(11,10,8,.66) 100%)}
+@media(max-width:1023px){
+  #veil::before{background:linear-gradient(180deg,rgba(11,10,8,0) 0%,rgba(11,10,8,0) 34%,
+    rgba(11,10,8,.6) 46%,rgba(11,10,8,.93) 58%,rgba(11,10,8,.97) 100%)}
+  #veil::after{background:linear-gradient(180deg,rgba(11,10,8,.74) 0%,rgba(11,10,8,0) 16%)}
+}
+#veil.plain::before{background:rgba(11,10,8,.9)}
+#veil.gone{opacity:0}
+main{position:relative;z-index:2;pointer-events:none}
+main .reads{pointer-events:auto}
+
+/* the type territory: every chapter's copy lives here and only here */
+.stagetext{position:fixed;left:0;top:var(--hdr);width:var(--textw);
+  height:calc(100svh - var(--hdr) - clamp(56px,9vh,96px));
+  padding-left:var(--gut);padding-right:clamp(16px,2.4vw,44px);
+  display:flex;flex-direction:column;justify-content:flex-end;z-index:3;pointer-events:none}
+@media(max-width:1023px){
+  .stagetext{top:auto;bottom:0;width:100vw;height:auto;max-height:52svh;
+    padding:0 var(--gut) clamp(96px,15vh,132px);justify-content:flex-end}
+}
+/* landscape phone: the portrait bottom-sheet would swallow the screen, so
+   go back to a narrow left column and hold the model clear on the right */
+@media(max-width:1023px) and (max-height:520px){
+  :root{ --textw:52vw }
+  .stagetext{top:var(--hdr);bottom:auto;width:52vw;max-height:none;
+    height:calc(100svh - var(--hdr) - 58px);padding:0 clamp(14px,2vw,28px) 12px;justify-content:flex-end}
+  .slot{bottom:8px;right:clamp(12px,2vw,24px)}
+  .headline{font-size:clamp(20px,4.6vw,30px)}
+  .headline.big{font-size:clamp(22px,5.4vw,34px)}
+  .copy{font-size:clamp(12px,1.4vw,14px);max-width:34ch;margin-top:8px}
+  .hint{margin-top:8px}
+  .tools{left:auto;right:clamp(12px,2vw,20px);bottom:10px;width:min(300px,44vw)}
+  .cue{bottom:8px}
+}
+.slot{position:absolute;left:var(--gut);right:clamp(16px,2.4vw,44px);bottom:0;will-change:opacity,transform}
+@media(max-width:1023px){ .slot{bottom:clamp(96px,15vh,132px)} }
+
+/* ============================================================
+   03 · CHROME — header, hairline progress, compact chapter mark
+   ============================================================ */
+#hdr{position:fixed;top:0;left:0;right:0;height:var(--hdr);z-index:530;display:flex;align-items:center;
+  justify-content:space-between;gap:14px;padding:0 var(--gut);pointer-events:none}
+#hdr>*{pointer-events:auto}
+.mk{font-family:var(--mono);font-size:11px;letter-spacing:.2em;text-transform:uppercase;display:flex;
+  align-items:center;gap:9px;min-width:0}
+.mk i{width:6px;height:6px;background:var(--sun);flex:0 0 auto}
+.mk b{font-weight:400;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mk em{font-style:normal;color:var(--dim)}
+@media(max-width:900px){.mk em{display:none}}
+.cta-sm{font-family:var(--mono);font-size:11px;letter-spacing:.16em;text-transform:uppercase;padding:10px 17px;
+  background:var(--paper);color:var(--ink);white-space:nowrap;transition:box-shadow .35s var(--e)}
+.cta-sm:hover{box-shadow:0 14px 30px -14px rgba(217,146,78,.85)}
+#prog{position:fixed;top:0;left:0;right:0;height:2px;z-index:520;background:rgba(244,241,233,.09)}
+#prog i{display:block;height:100%;width:0;background:var(--sun);transform-origin:left}
+#ticks{position:fixed;top:0;left:0;right:0;height:14px;z-index:521;display:flex;pointer-events:none}
+#ticks button{flex:1;height:14px;pointer-events:auto;position:relative;border-left:1px solid rgba(244,241,233,.12)}
+#ticks button:first-child{border-left:0}
+#ticks button::after{content:attr(data-n);position:absolute;top:15px;left:6px;font-family:var(--mono);font-size:8px;
+  letter-spacing:.18em;text-transform:uppercase;color:var(--dim);opacity:0;transition:opacity .3s var(--e);white-space:nowrap}
+#ticks button:hover::after,#ticks button:focus-visible::after{opacity:1}
+
+/* ---- premium navigation rail: wayfinding that is actually visible ---- */
+#rail{position:fixed;z-index:525;pointer-events:none;font-family:var(--mono)}
+#rail ol{list-style:none;margin:0;padding:0;display:flex}
+#rail li{pointer-events:auto}
+#rail button{display:flex;align-items:center;gap:11px;pointer-events:auto;color:var(--dim);
+  transition:color .3s var(--e);white-space:nowrap}
+#rail .node{position:relative;width:9px;height:9px;flex:0 0 auto;border:1px solid var(--line2);
+  border-radius:50%;transition:background .3s var(--e),border-color .3s var(--e),transform .3s var(--e)}
+#rail .lbl{font-size:10px;letter-spacing:.18em;text-transform:uppercase;transition:opacity .3s var(--e),color .3s var(--e)}
+#rail .num{color:var(--sun);margin-right:6px}
+#rail button:hover{color:var(--paper)}
+#rail button:hover .node{border-color:var(--paper)}
+#rail li[aria-current="true"] button{color:var(--paper)}
+#rail li[aria-current="true"] .node{background:var(--sun);border-color:var(--sun);transform:scale(1.25)}
+#rail li[data-done="1"] .node{border-color:var(--sun)}
+
+/* desktop: vertical rail on the left gutter — the text side, which the veil
+   keeps dark, so it never competes with geometry (the model reaches the right
+   edge during the journey) */
+@media(min-width:1024px){
+  #rail{left:calc(var(--gut) - 4px);top:50%;transform:translateY(-50%)}
+  #rail ol{flex-direction:column;gap:20px}
+  #rail .lbl{opacity:0;transform:translateX(-6px)}
+  #rail button:hover .lbl,#rail li[aria-current="true"] .lbl{opacity:1;transform:none}
+  #rail::before{content:"";position:absolute;left:4px;top:-14px;bottom:-14px;width:1px;
+    background:linear-gradient(180deg,transparent,var(--line),transparent);z-index:-1}
+  .stagetext{padding-left:calc(var(--gut) + 26px)}   /* clean lane for the rail */
+}
+/* mobile: a slim pill row just under the header, clear of the status bar and the model */
+@media(max-width:1023px){
+  #rail{left:0;right:0;top:calc(var(--hdr) - 6px);display:flex;justify-content:center;padding:0 var(--gut)}
+  #rail ol{gap:6px;background:rgba(11,10,8,.7);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+    padding:7px 10px;border:1px solid var(--line);border-radius:100px}
+  #rail button{gap:0}
+  #rail .lbl{display:none}
+  #rail .node{width:7px;height:7px}
+  #rail li[aria-current="true"] .node{transform:scale(1.35)}
+}
+@media(max-width:1023px) and (max-height:520px){ #rail{display:none} }  /* landscape: keep it clear */
+.chap{position:fixed;right:var(--gut);top:calc(var(--hdr) + 6px);z-index:500;text-align:right;pointer-events:none;
+  font-family:var(--mono);font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--dim)}
+.chap b{color:var(--paper);font-weight:400}
+@media(max-width:1023px){.chap{display:none}}
+
+/* ============================================================
+   04 · INSTRUMENTS
+   ============================================================ */
+.tools{position:fixed;right:var(--gut);bottom:clamp(18px,3vh,30px);z-index:6;width:min(360px,42vw);
+  display:flex;flex-direction:column;gap:8px;opacity:0;pointer-events:none;visibility:hidden;transition:opacity .45s var(--e),visibility .45s var(--e)}
+.tools.on{opacity:1;pointer-events:auto;visibility:visible}
+@media(max-width:1023px){ .tools{left:var(--gut);right:var(--gut);width:auto;bottom:14px} }
+.modes{display:flex;border:1px solid var(--line);background:rgba(11,10,8,.82);
+  -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+.modes button{flex:1;padding:12px 4px;font-family:var(--mono);font-size:9px;letter-spacing:.14em;text-transform:uppercase;
+  color:var(--dim);border-right:1px solid var(--line);transition:color .3s var(--e),background .3s var(--e)}
+.modes button:last-child{border-right:0}
+.modes button:hover{color:var(--paper)}
+.modes button.on{background:var(--sun);color:var(--ink)}
+.modes button.on[data-mode="xray"]{background:var(--xray)}
+.timebar{display:flex;align-items:center;gap:11px;padding:9px 13px;border:1px solid var(--line);
+  background:rgba(11,10,8,.82);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+.timebar span{font-family:var(--mono);font-size:10px;letter-spacing:.14em;color:var(--paper);min-width:46px}
+.timebar input{flex:1;-webkit-appearance:none;appearance:none;height:1px;background:var(--line2)}
+.timebar input::-webkit-slider-thumb{-webkit-appearance:none;width:13px;height:13px;border-radius:50%;background:var(--sun);cursor:pointer}
+.timebar input::-moz-range-thumb{width:13px;height:13px;border:0;border-radius:50%;background:var(--sun);cursor:pointer}
+.copyview{width:100%;padding:10px;font-family:var(--mono);font-size:9px;letter-spacing:.2em;text-transform:uppercase;
+  color:var(--dim);background:rgba(11,10,8,.82);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
+  border:1px solid var(--line);cursor:pointer;transition:color .3s var(--e),border-color .3s var(--e)}
+.copyview:hover{color:var(--paper);border-color:var(--line2)}
+.season{display:flex;border:1px solid var(--line);background:rgba(11,10,8,.82);
+  -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+.season button{flex:1;padding:9px 4px;font-family:var(--mono);font-size:9px;letter-spacing:.14em;text-transform:uppercase;
+  color:var(--dim);background:transparent;border:0;border-right:1px solid var(--line);cursor:pointer;transition:all .25s var(--e)}
+.season button:last-child{border-right:0}
+.season button:hover{color:var(--paper)}
+.season button.on{background:var(--sun);color:var(--ink)}
+.probe{position:fixed;right:var(--gut);top:calc(var(--hdr) + 40px);z-index:6;width:min(280px,34vw);text-align:right;
+  opacity:0;transition:opacity .3s var(--e);pointer-events:none}
+.probe h4{font-variation-settings:"wght" 640,"wdth" 86;font-size:clamp(15px,1.5vw,21px);text-transform:uppercase;letter-spacing:-.02em}
+.probe p{margin-top:6px;font-size:12.5px;line-height:1.55;color:var(--paper2)}
+.probe span{font-family:var(--mono);font-size:10px;letter-spacing:.18em;color:var(--sun);display:block;margin-top:6px}
+@media(max-width:1023px){.probe{display:none}}
+
+/* ---- "your property" interactive panel ---- */
+.yp{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(24px,4vw,64px);
+  margin-top:clamp(28px,4vh,56px);align-items:start}
+@media(max-width:860px){.yp{grid-template-columns:1fr;gap:28px}}
+.yp .field{margin-bottom:18px}
+.yp label{display:block;font-family:var(--mono);font-size:9px;letter-spacing:.22em;text-transform:uppercase;
+  color:var(--sun);margin-bottom:7px}
+.yp input[type=text],.yp input[type=number]{width:100%;background:transparent;border:0;border-bottom:1px solid var(--line2);
+  color:var(--paper);font-family:var(--sans);font-size:clamp(17px,1.6vw,22px);padding:6px 0;letter-spacing:-.01em}
+.yp input:focus{outline:none;border-color:var(--sun)}
+.yp .two{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.yp .beds{display:flex;gap:6px}
+.yp .beds button{flex:1;padding:11px 0;font-family:var(--mono);font-size:12px;color:var(--dim);
+  border:1px solid var(--line);background:transparent;cursor:pointer;transition:all .25s var(--e)}
+.yp .beds button.on{background:var(--sun);color:var(--ink);border-color:var(--sun)}
+.yp .drop{margin-top:6px;border:1px dashed var(--line2);padding:22px;text-align:center;cursor:pointer;
+  transition:border-color .25s var(--e),background .25s var(--e)}
+.yp .drop.over{border-color:var(--sun);background:rgba(217,146,78,.06)}
+.yp .drop p{font-size:13px;color:var(--paper2);margin:0}
+.yp .drop small{display:block;margin-top:6px;font-family:var(--mono);font-size:9px;letter-spacing:.18em;
+  text-transform:uppercase;color:var(--dim)}
+.yp .drop .files{margin-top:10px;font-size:12px;color:var(--sun)}
+/* live plan preview */
+.yp .preview{background:rgba(11,10,8,.5);border:1px solid var(--line);padding:20px}
+.yp .pv-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px}
+.yp .pv-name{font-variation-settings:"wght" 620,"wdth" 88;font-size:clamp(18px,2vw,26px);text-transform:uppercase;
+  letter-spacing:-.02em;line-height:1}
+.yp .pv-loc{font-family:var(--mono);font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--dim)}
+.yp .pv-svg{width:100%;height:auto;margin:14px 0;display:block}
+.yp .pv-stats{display:flex;gap:20px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:12px}
+.yp .pv-stats div{font-family:var(--mono)}
+.yp .pv-stats b{display:block;font-size:clamp(18px,2vw,24px);font-weight:400;color:var(--paper)}
+.yp .pv-stats span{font-size:9px;letter-spacing:.18em;text-transform:uppercase;color:var(--dim)}
+.yp .pv-send{margin-top:16px;width:100%;padding:14px;background:var(--paper);color:var(--ink);
+  font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;cursor:pointer;border:0}
+.yp .pv-send:hover{box-shadow:0 14px 30px -14px rgba(217,146,78,.85)}
+.pvroom{fill:rgba(217,146,78,.05);stroke:var(--line2);stroke-width:1;transition:fill .3s var(--e),stroke .3s var(--e)}
+.pvroom.bed{fill:rgba(217,146,78,.16);stroke:var(--sun)}
+.pvroom.dim{fill:rgba(244,241,233,.02);stroke:rgba(244,241,233,.08)}
+.pvlabel{font-family:var(--mono);font-size:6.5px;letter-spacing:.04em;fill:var(--paper2)}
+.pvarea{font-family:var(--mono);font-size:6px;fill:var(--dim)}
+
+/* ---- autoplay reel: watch the whole experience in 25s ---- */
+.film{position:fixed;left:var(--gut);bottom:54px;z-index:60;display:flex;align-items:center;gap:9px;
+  font-family:var(--mono);font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--paper);
+  padding:11px 15px;background:rgba(11,10,8,.66);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+  border:1px solid var(--line2);pointer-events:auto;transition:opacity .5s var(--e),transform .5s var(--e);cursor:pointer}
+.film:hover{border-color:var(--sun)}
+.film .tri{width:0;height:0;border-left:7px solid var(--sun);border-top:5px solid transparent;border-bottom:5px solid transparent}
+.film.hide{opacity:0;transform:translateY(8px);pointer-events:none}
+@media(max-width:1023px){ .film{left:50%;transform:translateX(-50%);bottom:70px} .film.hide{transform:translateX(-50%) translateY(8px)} }
+@media(max-width:1023px) and (max-height:520px){ .film{bottom:44px} }
+
+.filmoffer{position:fixed;right:var(--gut);bottom:54px;z-index:61;max-width:min(300px,80vw);
+  padding:16px 18px;background:var(--paper);color:var(--ink);border-radius:2px;
+  opacity:0;transform:translateY(10px);transition:opacity .5s var(--e),transform .5s var(--e);pointer-events:none}
+.filmoffer.on{opacity:1;transform:none;pointer-events:auto}
+.filmoffer p{font-size:13px;line-height:1.5;margin:0 0 12px}
+.filmoffer .row{display:flex;gap:8px}
+.filmoffer button{font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;
+  padding:9px 13px;cursor:pointer}
+.filmoffer .go{background:var(--ink);color:var(--paper)}
+.filmoffer .no{background:none;color:var(--dim);border:1px solid var(--line)}
+
+.playbar{position:fixed;left:0;right:0;bottom:0;z-index:62;height:52px;display:flex;align-items:center;gap:14px;
+  padding:0 var(--gut);background:linear-gradient(0deg,rgba(11,10,8,.9),rgba(11,10,8,.55));
+  transform:translateY(100%);transition:transform .5s var(--e);pointer-events:none}
+.playbar.on{transform:none;pointer-events:auto}
+.playbar .pp{font-family:var(--mono);font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--paper);
+  cursor:pointer;white-space:nowrap;background:none;border:1px solid var(--line2);padding:8px 12px}
+.playbar .track{flex:1;height:2px;background:rgba(244,241,233,.16);position:relative}
+.playbar .track i{position:absolute;inset:0 auto 0 0;width:0;background:var(--sun)}
+.playbar .tc{font-family:var(--mono);font-size:10px;letter-spacing:.14em;color:var(--dim);white-space:nowrap}
+.playbar .take{font-family:var(--mono);font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--ink);
+  background:var(--paper);padding:8px 13px;cursor:pointer;white-space:nowrap}
+
+/* ============================================================
+   05 · READING SECTIONS  (solid ground — no geometry behind copy)
+   ============================================================ */
+.reads{position:relative;background:var(--ink);padding:clamp(64px,10vh,130px) var(--gut);z-index:2}
+.wrap{max-width:1180px;margin:0 auto}
+.rv{opacity:0;transform:translateY(18px);transition:opacity .8s var(--e),transform .8s var(--e)}
+.rv.on{opacity:1;transform:none}.rv2{transition-delay:.08s}.rv3{transition-delay:.16s}.rv4{transition-delay:.24s}
+.trio{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:clamp(20px,3vw,54px);margin-top:clamp(26px,4vh,54px)}
+.trio div{border-top:1px solid var(--line);padding-top:18px}
+.trio h3{font-family:var(--mono);font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:var(--sun)}
+.trio p{margin-top:10px;font-size:14px;line-height:1.68;color:var(--paper2)}
+.ctas{display:flex;gap:11px;flex-wrap:wrap;margin-top:clamp(26px,4vh,52px)}
+.wa{display:inline-flex;align-items:center;gap:14px;padding:clamp(16px,2vw,24px) clamp(20px,2.6vw,36px);
+  background:var(--paper);color:var(--ink);will-change:transform;transition:box-shadow .4s var(--e)}
+.wa:hover{box-shadow:0 22px 46px -20px rgba(217,146,78,.85)}
+.wa svg{width:22px;height:22px;fill:currentColor;flex:0 0 auto}
+.wa u{text-decoration:none;font-family:var(--mono);font-size:12px;letter-spacing:.18em;text-transform:uppercase}
+.wa i{display:block;font-style:normal;font-family:var(--mono);font-size:10px;letter-spacing:.12em;color:#6A645A;margin-top:4px}
+.ghost{display:inline-flex;align-items:center;padding:clamp(16px,2vw,24px) clamp(20px,2.6vw,36px);border:1px solid var(--line2);
+  font-family:var(--mono);font-size:12px;letter-spacing:.18em;text-transform:uppercase;transition:background .35s var(--e),border-color .35s var(--e)}
+.ghost:hover{background:rgba(244,241,233,.06);border-color:var(--paper2)}
+.who{margin-top:clamp(24px,4vh,46px)}
+.who span{font-family:var(--mono);font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:var(--dim)}
+.who b{display:block;margin-top:6px;font-size:clamp(17px,1.7vw,24px);font-variation-settings:"wght" 560}
+.who a{display:block;margin-top:4px;font-family:var(--mono);font-size:13px;color:var(--paper2)}
+#foot{padding:24px var(--gut) 28px;border-top:1px solid var(--line);background:var(--ink);display:flex;
+  justify-content:space-between;gap:16px;flex-wrap:wrap;font-family:var(--mono);font-size:10px;
+  letter-spacing:.16em;text-transform:uppercase;color:var(--dim);position:relative;z-index:2}
+
+/* ============================================================
+   06 · CURSOR / CURTAIN
+   ============================================================ */
+#cz,#czd{position:fixed;top:0;left:0;z-index:800;pointer-events:none;will-change:transform}
+#cz{width:32px;height:32px;margin:-16px 0 0 -16px;border-radius:50%;border:1px solid rgba(244,241,233,.4);
+  display:grid;place-items:center;transition:width .34s var(--e),height .34s var(--e),margin .34s var(--e),
+  background-color .34s var(--e),border-color .34s var(--e),opacity .25s}
+#czd{width:4px;height:4px;margin:-2px 0 0 -2px;border-radius:50%;background:var(--paper);transition:opacity .25s}
+#cz span{font-family:var(--mono);font-size:8px;letter-spacing:.14em;text-transform:uppercase;color:#120E08;opacity:0;transition:opacity .2s;white-space:nowrap}
+body.z-lg #cz{width:80px;height:80px;margin:-40px 0 0 -40px;background:var(--sun);border-color:transparent}
+body.z-lg #cz span{opacity:1}body.z-lg #czd{opacity:0}
+body.z-xr #cz{width:80px;height:80px;margin:-40px 0 0 -40px;background:var(--xray);border-color:transparent}
+body.z-xr #cz span{opacity:1}body.z-xr #czd{opacity:0}
+body.z-sm #cz{width:10px;height:10px;margin:-5px 0 0 -5px;background:var(--paper);border-color:transparent}
+body.z-off #cz,body.z-off #czd{opacity:0}
+body.z-on,body.z-on a,body.z-on button{cursor:none}
+@media (hover:none),(pointer:coarse){#cz,#czd{display:none!important}}
+#cur0{position:fixed;inset:0;z-index:900;background:var(--ink);display:grid;place-items:center;transition:opacity 1s var(--e),visibility 1s;
+  animation:failsafe 0s linear 4.5s forwards}
+@keyframes failsafe{to{opacity:0;visibility:hidden;pointer-events:none}}
+#cur0.off{opacity:0;visibility:hidden;pointer-events:none;animation:none}
+.c0{text-align:center;width:min(560px,86vw)}.c0 .eyebrow{margin-bottom:16px}
+.c0bar{height:1px;background:rgba(244,241,233,.14);position:relative;overflow:hidden}
+.c0bar i{position:absolute;inset:0;background:var(--sun);transform:scaleX(0);transform-origin:left;animation:cb 1.5s var(--e) .2s forwards}
+@keyframes cb{to{transform:scaleX(1)}}
+/* fallback: hidden on the normal path, revealed only if the model never boots */
+.c0fb{opacity:0;max-height:0;overflow:hidden;transition:opacity .6s var(--e) 3s,max-height .6s var(--e) 3s}
+#cur0.stuck .c0fb,.c0.forcefb .c0fb{opacity:1;max-height:420px}
+.c0h{font-variation-settings:"wght" 640,"wdth" 84;font-size:clamp(22px,3.4vw,34px);line-height:1.02;letter-spacing:-.03em;
+  text-transform:uppercase;margin:26px 0 0}
+.c0p{margin:14px auto 0;max-width:44ch;font-size:14px;line-height:1.6;color:var(--paper2)}
+.c0cta{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:22px}
+.c0btn{padding:14px 22px;background:var(--paper);color:var(--ink);font-family:var(--mono);font-size:12px;
+  letter-spacing:.14em;text-transform:uppercase}
+.c0btn.ghost{background:none;border:1px solid var(--line2);color:var(--paper)}
+.cue{position:fixed;left:var(--gut);bottom:18px;z-index:4;font-family:var(--mono);font-size:9px;letter-spacing:.28em;
+  text-transform:uppercase;color:var(--dim);transition:opacity .5s;pointer-events:none;display:flex;align-items:center;gap:10px}
+.cue i{display:block;width:34px;height:1px;background:linear-gradient(90deg,var(--sun),transparent)}
+
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation-duration:.001ms!important;transition-duration:.001ms!important}
+  .rv{opacity:1;transform:none}
+}
+
+/* ============================================================
+   07 · SCROLL BUDGET
+   The only place scroll length is defined.
+   Every chapter's height is derived from how much visual story
+   it actually contains — not from how "cinematic" it should feel.
+
+     journey  400vh → 345vh of live window ÷ 9 stages ≈ 38vh per stage
+     arrival  100vh → one held beat, and the camera retreats through it
+     explore  200vh → 4 prompts; the model is driven by hand, not scroll
+     proof    340vh → 6 facts × 57vh, each one moving the building
+     finale   230vh → 4 lines and one continuous dissolve
+   ============================================================ */
+#journey{height:400vh}#arrival{height:100svh}#explore{height:200vh}
+#proof{height:340vh}#finale{height:230vh}
+@media (prefers-reduced-motion: reduce){#journey{height:260vh}#explore{height:150vh}#proof{height:230vh}#finale{height:170vh}}
+
+/* the instruments announce themselves once, at the moment of arrival */
+.tools.arrived .modes{animation:handover 2.2s var(--e) 1}
+@keyframes handover{
+  0%{box-shadow:0 0 0 0 rgba(217,146,78,0)}
+  22%{box-shadow:0 0 0 2px rgba(217,146,78,.9)}
+  100%{box-shadow:0 0 0 0 rgba(217,146,78,0)}
+}
+.tools.arrived .modes button{animation:handoverb 2.2s var(--e) 1}
+@keyframes handoverb{0%,100%{color:var(--dim)}30%{color:var(--paper)}}
+
+/* a hint that a control has not been touched yet */
+.modes button.wants{color:var(--paper)}
+.timebar.wants{border-color:rgba(217,146,78,.55)}
+
+/* ============================================================
+   08 · SCROLL DEBUG OVERLAY  (development only)
+   Off by default. Enabled with ?debug in the URL or by pressing D.
+   Nothing below is rendered, measured or created unless enabled.
+   ============================================================ */
+#dbg{position:fixed;left:10px;bottom:10px;z-index:950;width:min(310px,84vw);padding:11px 13px 12px;
+  background:rgba(6,6,5,.9);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+  border:1px solid rgba(244,241,233,.18);font-family:var(--mono);font-size:10px;line-height:1.55;
+  letter-spacing:.04em;color:var(--paper2);pointer-events:none;text-transform:uppercase}
+#dbg h5{margin:0 0 7px;font-size:9px;letter-spacing:.22em;color:var(--sun);font-weight:400;
+  display:flex;justify-content:space-between}
+#dbg .row{display:flex;justify-content:space-between;gap:10px}
+#dbg .row b{font-weight:400;color:var(--paper)}
+#dbg .bar{height:3px;background:rgba(244,241,233,.14);margin:5px 0 7px}
+#dbg .bar i{display:block;height:100%;background:var(--sun);width:0}
+#dbg .verdict{margin-top:8px;padding:5px 7px;text-align:center;letter-spacing:.2em;
+  background:rgba(120,196,232,.14);color:var(--xray)}
+#dbg .verdict.dead{background:rgba(226,84,64,.2);color:#F0907E}
+#dbg .verdict.idle{background:rgba(244,241,233,.07);color:var(--dim)}
+#dbg hr{border:0;border-top:1px solid rgba(244,241,233,.12);margin:7px 0}
+@media(max-width:520px){#dbg{font-size:9px;width:calc(100vw - 20px)}}
+</style></head>
+<body>
+<noscript><style>
+  #cur0{position:fixed;inset:0;background:var(--ink);display:grid;place-items:center;z-index:900;animation:none;opacity:1;visibility:visible}
+  #cur0 .c0bar{display:none}
+  #cur0 .c0fb{opacity:1!important;max-height:none!important;transition:none}
+  #scene,#veil,.tools,.probe,.chap,.cue,#ticks,#prog,#rail{display:none!important}
+</style></noscript>
+<a class="skip" href="#cta">Skip to contact</a>
+<div id="cz" aria-hidden="true"><span></span></div><div id="czd" aria-hidden="true"></div>
+
+<canvas id="scene" role="img" aria-label="Meridian House: an interactive model that assembles, x-rays, separates into layers, becomes a floor plan and lights at any hour."></canvas>
+<div id="veil" aria-hidden="true"></div>
+
+<div id="cur0" role="status" aria-live="polite"><div class="c0">
+  <span class="eyebrow">Meridian House &nbsp;·&nbsp; an interactive architecture experience</span>
+  <div class="c0bar"><i></i></div>
+  <div class="c0fb">
+    <h1 class="c0h">A building is not a photograph.</h1>
+    <p class="c0p">An interactive architecture &amp; property experience by Sandeep&nbsp;Madhavarapu. If this screen stays still, your browser blocked the live model — the experience still works, tap below to start a project.</p>
+    <div class="c0cta">
+      <a class="c0btn" href="https://wa.me/15714749242?text=Hi%20Sandeep%2C%20I%20saw%20your%20Meridian%20demo%20and%20I%27d%20like%20to%20discuss%20an%20interactive%20experience%20for%20my%20architecture%20or%20property%20project." target="_blank" rel="noopener">Start a project · WhatsApp</a>
+      <a class="c0btn ghost" href="tel:+15714749242">Call +1 571 474 9242</a>
+    </div>
+  </div>
+</div></div>
+
+<div id="prog" aria-hidden="true"><i></i></div>
+<nav id="ticks" aria-label="Chapters">
+  <button type="button" data-ch="0" data-n="01 Approach"><span class="sr">Approach</span></button>
+  <button type="button" data-ch="1" data-n="02 Arrive"><span class="sr">Arrive</span></button>
+  <button type="button" data-ch="2" data-n="03 Explore"><span class="sr">Explore</span></button>
+  <button type="button" data-ch="3" data-n="04 The property"><span class="sr">The property</span></button>
+  <button type="button" data-ch="4" data-n="05 Send me a building"><span class="sr">Send me a building</span></button>
+</nav>
+<nav id="rail" aria-label="Sections">
+  <ol>
+    <li data-r="0"><button type="button" data-ch="0"><span class="lbl"><span class="num">01</span>Experience</span><span class="node"></span></button></li>
+    <li data-r="1"><button type="button" data-ch="1"><span class="lbl"><span class="num">02</span>Architecture</span><span class="node"></span></button></li>
+    <li data-r="2"><button type="button" data-ch="2"><span class="lbl"><span class="num">03</span>Explore</span><span class="node"></span></button></li>
+    <li data-r="3"><button type="button" data-ch="3"><span class="lbl"><span class="num">04</span>Property</span><span class="node"></span></button></li>
+    <li data-r="4"><button type="button" data-ch="4"><span class="lbl"><span class="num">05</span>Start a project</span><span class="node"></span></button></li>
+  </ol>
+</nav>
+
+<header id="hdr">
+  <a class="mk" href="#top"><i aria-hidden="true"></i><b>Sandeep&nbsp;Madhavarapu</b><em>— interactive experiences for architecture &amp; property</em></a>
+  <a class="cta-sm" data-wa data-cz="lg" data-cz-l="Start" href="https://wa.me/15714749242?text=Hi%20Sandeep%2C%20I%20experienced%20your%20Meridian%20demo%20and%20I%27d%20like%20to%20discuss%20creating%20an%20interactive%20website%20for%20my%20architecture%20or%20property%20project." target="_blank" rel="noopener">Start a project</a>
+</header>
+
+<div class="chap" aria-hidden="true"><span data-chn>01 / 05</span> · <b data-chl>Approach</b></div>
+<div class="cue" data-cue aria-hidden="true"><i></i><span data-cue-t>Scroll</span></div>
+
+<button class="film" data-film type="button" aria-label="Watch the 25 second film"><span class="tri" aria-hidden="true"></span>Watch the film · 25s</button>
+<div class="filmoffer" data-film-offer role="dialog" aria-label="Watch the experience">
+  <p>Short on time? Watch the whole experience build itself in 25 seconds.</p>
+  <div class="row"><button class="go" data-film-go type="button">Watch the film</button><button class="no" data-film-no type="button">I'll scroll</button></div>
+</div>
+<div class="playbar" data-playbar role="group" aria-label="Film playback">
+  <button class="pp" data-film-pp type="button">Pause</button>
+  <div class="track"><i data-film-prog></i></div>
+  <span class="tc" data-film-tc>0:00 / 0:25</span>
+  <button class="take" data-film-take type="button">Take control</button>
+</div>
+
+<div class="stagetext" aria-hidden="true"><div class="slot" data-slot></div></div>
+
+<div class="probe" data-probe aria-hidden="true"><h4 data-probe-n></h4><p data-probe-t></p><span data-probe-a></span></div>
+
+<div class="tools" data-tools inert>
+  <div class="modes" role="group" aria-label="Ways of seeing the building">
+    <button type="button" data-mode="solid" class="on" data-cz="lg" data-cz-l="Look">Model</button>
+    <button type="button" data-mode="xray" data-cz="xr" data-cz-l="X-ray">X-ray</button>
+    <button type="button" data-mode="explode" data-cz="lg" data-cz-l="Layers">Exploded</button>
+    <button type="button" data-mode="plan" data-cz="lg" data-cz-l="Rooms">Plan</button>
+    <button type="button" data-mode="dims" data-cz="lg" data-cz-l="Scale">Dimensions</button>
+    <button type="button" data-mode="night" data-cz="lg" data-cz-l="Dusk">Night</button>
+  </div>
+  <div class="timebar"><span data-clock>05:00</span>
+    <input type="range" min="0" max="1000" value="500" data-time aria-label="Time of day">
+    <span style="min-width:auto;color:var(--dim);font-size:9px;letter-spacing:.18em">SUN</span></div>
+  <div class="season" data-season role="group" aria-label="Season">
+    <button type="button" data-doy="172" class="on">Summer</button>
+    <button type="button" data-doy="266">Autumn</button>
+    <button type="button" data-doy="355">Winter</button>
+  </div>
+  <button type="button" class="copyview" data-copyview>Copy this view</button>
+</div>
+
+<main id="top">
+  <section id="journey" aria-label="Meridian House assembling">
+    <h2 class="sr">The approach</h2>
+    <p class="sr">Nine stages of scroll: the site, the setting-out lines, the foundation, the frame, the massing, the roof, the material, the landscape, the approach and the threshold. Every stage moves.</p>
+  </section>
+
+  <section id="arrival" aria-label="Arrival">
+    <h2 class="sr">Arrival</h2>
+    <p class="sr">The cinematic sequence ends here. From this point the building is controlled by hand, not by scrolling.</p>
+  </section>
+
+  <section id="explore" aria-label="Explore the building">
+    <h2 class="sr">Explore</h2>
+    <p class="sr">Use the controls to switch between the solid model, an x-ray of the structure, an exploded axonometric, the floor plan and a night view, and to move the sun through the day. On a pointer device you can drag to orbit and hover to identify elements.</p>
+  </section>
+
+  <section id="proof" aria-label="The property, proved against the building">
+    <h2 class="sr">The property</h2>
+    <p class="sr">Each figure about this property is demonstrated on the model as you scroll: four bedrooms, 286 square metres internal, steel and concrete construction, two levels plus roof, a 52 square metre reception, and a south-west aspect shown at dusk.</p>
+  </section>
+
+  <section id="finale" aria-label="This house does not exist"><h2 class="sr">This house does not exist</h2></section>
+
+  <section class="reads" id="cta" aria-label="Send me a building">
+    <div class="wrap">
+      <span class="eyebrow rv">Sandeep Madhavarapu — creative developer</span>
+      <h2 class="headline big rv" style="max-width:18ch">Send me<br>a building.</h2>
+      <p class="copy rv rv2" style="max-width:52ch;font-size:clamp(15px,1.05vw,18px)">Have a house? A development? An architecture project? A property listing? Send a plan, a render, a set of photographs or a postcode — I will show you what it becomes.</p>
+
+      <div class="yp rv rv2" data-yp>
+        <div class="yp-form">
+          <div class="field"><label for="yp-name">Project name</label>
+            <input type="text" id="yp-name" data-yp-name placeholder="Orchard House" maxlength="32"></div>
+          <div class="two">
+            <div class="field"><label for="yp-loc">Location</label>
+              <input type="text" id="yp-loc" data-yp-loc placeholder="Postcode or area" maxlength="24"></div>
+            <div class="field"><label for="yp-area">Internal area (m²)</label>
+              <input type="number" id="yp-area" data-yp-area placeholder="286" min="20" max="2000"></div>
+          </div>
+          <div class="field"><label>Bedrooms</label>
+            <div class="beds" data-yp-beds role="group" aria-label="Bedrooms">
+              <button type="button" data-bed="1">1</button><button type="button" data-bed="2">2</button>
+              <button type="button" data-bed="3">3</button><button type="button" data-bed="4" class="on">4</button>
+              <button type="button" data-bed="5">5</button></div></div>
+          <div class="field"><label>Have a plan or render?</label>
+            <div class="drop" data-yp-drop tabindex="0" role="button" aria-label="Attach a plan or render">
+              <p>Drop a plan, render or photo here — or tap to choose.</p>
+              <small>PDF · JPG · PNG — attaches to your message</small>
+              <div class="files" data-yp-files></div>
+              <input type="file" data-yp-file accept=".pdf,.jpg,.jpeg,.png" multiple hidden></div></div>
+        </div>
+        <div class="preview" data-yp-preview>
+          <div class="pv-head"><span class="pv-name" data-pv-name>Meridian House</span>
+            <span class="pv-loc" data-pv-loc>demo project</span></div>
+          <svg class="pv-svg" viewBox="0 0 300 150" data-pv-svg aria-hidden="true"></svg>
+          <div class="pv-stats">
+            <div><b data-pv-beds>4</b><span>Bedrooms</span></div>
+            <div><b data-pv-area>286 m²</b><span>Internal area</span></div>
+            <div><b data-pv-rooms>8</b><span>Rooms</span></div>
+          </div>
+          <button type="button" class="pv-send" data-yp-send>Send this to Sandeep</button>
+        </div>
+      </div>
+      <div class="trio">
+        <div class="rv rv2"><h3>Architects</h3><p>Turn projects into experiences that explain your design thinking instead of decorating it.</p></div>
+        <div class="rv rv3"><h3>Real estate</h3><p>Turn listings into something a buyer can imagine owning, at the hour they would actually live in it.</p></div>
+        <div class="rv rv4"><h3>Developers</h3><p>Present a scheme with the visual quality it deserves, long before the photography exists.</p></div>
+      </div>
+      <div class="ctas">
+        <a class="wa rv rv2" data-wa data-mag="20" data-cz="lg" data-cz-l="Start" href="https://wa.me/15714749242?text=Hi%20Sandeep%2C%20I%20experienced%20your%20Meridian%20demo%20and%20I%27d%20like%20to%20discuss%20creating%20an%20interactive%20website%20for%20my%20architecture%20or%20property%20project." target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2 22l5.25-1.38a9.86 9.86 0 0 0 4.79 1.22h.01c5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.82 9.82 0 0 0 12.04 2zm0 18.15h-.01a8.2 8.2 0 0 1-4.19-1.15l-.3-.18-3.12.82.83-3.04-.2-.31a8.19 8.19 0 0 1-1.26-4.38c0-4.54 3.7-8.23 8.25-8.23 2.2 0 4.27.86 5.83 2.42a8.18 8.18 0 0 1 2.41 5.82c0 4.54-3.7 8.23-8.24 8.23zm4.52-6.16c-.25-.12-1.47-.72-1.69-.81-.23-.08-.39-.12-.56.13-.16.24-.64.8-.79.97-.14.16-.29.19-.54.06-.25-.12-1.05-.39-1.99-1.23-.74-.66-1.24-1.47-1.38-1.72-.15-.25-.02-.38.11-.5.11-.11.25-.29.37-.44.12-.15.16-.25.25-.41.08-.17.04-.31-.02-.44-.06-.12-.56-1.35-.77-1.85-.2-.48-.41-.42-.56-.43h-.48c-.17 0-.44.06-.66.31-.23.25-.87.85-.87 2.07 0 1.22.89 2.4 1.01 2.56.12.17 1.75 2.67 4.23 3.74.59.26 1.05.41 1.41.52.59.19 1.13.16 1.56.1.48-.07 1.47-.6 1.68-1.18.21-.58.21-1.08.14-1.18-.06-.11-.22-.17-.47-.29z"/></svg>
+          <span><u>Start a project</u><i>WhatsApp · +1 571 474 9242</i></span></a>
+        <a class="ghost rv rv3" href="tel:+15714749242">Call</a>
+        <button class="ghost rv rv4" type="button" data-replay>Experience Meridian again</button>
+      </div>
+      <div class="who rv rv3"><span>Creative developer</span><b>Sandeep Madhavarapu</b>
+        <a href="tel:+15714749242">+1 571 474 9242</a></div>
+    </div>
+  </section>
+</main>
+<footer id="foot"><span>Sandeep Madhavarapu</span><span>Meridian — drawn, not photographed</span><span>© <span id="yr">2026</span></span></footer>
+
+<script>
+/* ============================================================
+   MERIDIAN ENGINE
+   A house that builds itself, comes apart, lies down as a drawing,
+   stands back up and switches its lights on. Boxes, a hand-written
+   look-at camera, painter's algorithm, cast shadows. No 3D library.
+   ============================================================ */
+function cl(v,a,b){ return v<a?a:v>b?b:v; }
+function lerp(a,b,t){ return a+(b-a)*t; }
+function ss(e0,e1,x){ var t=cl((x-e0)/(e1-e0),0,1); return t*t*(3-2*t); }
+function ss2(e0,e1,x){ var t=cl((x-e0)/(e1-e0),0,1); return t*t*t*(t*(t*6-15)+10); }
+
+/* ---- materials: [lit, shadow, spec 0..1] ---- */
+var MAT={
+  stone :[[203,195,181],[ 96, 92, 86],0.05],
+  wall  :[[231,224,212],[105,101, 95],0.06],
+  wall2 :[[192,184,172],[ 88, 84, 79],0.06],
+  roof  :[[ 60, 58, 55],[ 31, 30, 28],0.10],
+  court :[[180,172,160],[ 86, 82, 76],0.04],
+  timber:[[176,110, 60],[ 92, 56, 30],0.12],
+  hedge :[[ 62, 77, 48],[ 25, 33, 20],0.02],
+  water :[[ 78,106,124],[ 34, 50, 62],0.65],
+  step  :[[190,182,172],[ 94, 90, 84],0.05],
+  steel :[[142,140,144],[ 62, 61, 64],0.35],
+  dark  :[[ 48, 46, 44],[ 24, 23, 22],0.04]
+};
+
+/* ---- geometry ----
+   [x0,x1, y0,y1, z0,z1, mat, kind, layer, birth]
+   kind : 0 building · 1 site · 2 roof · 3 plan-only partition
+   layer: 0 landscape · 1 foundation · 2 structure · 3 ground · 4 upper · 5 roof
+   birth: where in the assembly (0..1) this element arrives            */
+var PARTINFO={
+ "PODIUM":"Local limestone plinth. The house sits on the site rather than in it.",
+ "STAIR CORE":"In-situ concrete core. It carries the upper storey and the stair.",
+ "STRUCTURAL FRAME":"Exposed steel. It lets the ground floor open completely to the courtyard.",
+ "LIVING VOLUME":"The long volume: kitchen, living, study, master suite.",
+ "GLAZED LINK":"You arrive between the two volumes, under glass. The hinge of the plan.",
+ "BEDROOM WING":"Three bedrooms, each opening onto the pool terrace.",
+ "UPPER STOREY":"Set back from the facade so it disappears as you approach.",
+ "ROOF SYSTEM":"A 2.4 m overhang. Shade in summer, low winter sun straight in.",
+ "COURTYARD WALL":"Stone, 1.28 m. High enough for privacy, low enough to see the roofline.",
+ "REFLECTING POOL":"Cools the courtyard and throws moving light back into the rooms.",
+ "PLANTING":"Evergreen mass along the boundary. Structure in winter.",
+ "ENTRANCE STEPS":"Three risers up onto the podium. The change of level is the threshold.",
+ "TIMBER SCREEN":"Vertical larch. Filters afternoon light and screens the entrance."
+};
+var HS=[
+  /* foundation */
+  [-380, 380,   0,  24, -210, 160, "stone", 0,1,0.06,"PODIUM"],
+  /* structure — the core and a line of piers */
+  [-150,-108,  24, 402,  -46,   4, "wall2", 0,2,0.18,"STAIR CORE"],
+  [-330,-314,  24, 196, -150,-134, "steel", 0,2,0.22,"STRUCTURAL FRAME"],
+  [-330,-314,  24, 196,  126, 142, "steel", 0,2,0.24,"STRUCTURAL FRAME"],
+  [ -60, -44,  24, 196, -150,-134, "steel", 0,2,0.26,"STRUCTURAL FRAME"],
+  [ -60, -44,  24, 196,  126, 142, "steel", 0,2,0.28,"STRUCTURAL FRAME"],
+  [  40,  56,  24, 158, -120,-104, "steel", 0,2,0.23,"STRUCTURAL FRAME"],
+  [  40,  56,  24, 158,  102, 118, "steel", 0,2,0.25,"STRUCTURAL FRAME"],
+  [ 300, 316,  24, 158, -120,-104, "steel", 0,2,0.27,"STRUCTURAL FRAME"],
+  [ 300, 316,  24, 158,  102, 118, "steel", 0,2,0.29,"STRUCTURAL FRAME"],
+  /* ground floor volumes */
+  [-340, -30,  24, 196, -160, 152, "wall",  0,3,0.36,"LIVING VOLUME"],
+  [ -30,  16,  24, 158, -100, 120, "dark",  0,3,0.40,"GLAZED LINK"],
+  [  16, 330,  24, 158, -130, 128, "wall2", 0,3,0.38,"BEDROOM WING"],
+  /* upper */
+  [-262,-104, 214, 336, -120,  62, "wall",  0,4,0.48,"UPPER STOREY"],
+  /* roofs */
+  [-372,  46, 196, 214, -192, 190, "roof",  2,5,0.60,"ROOF SYSTEM"],
+  [-286, -80, 336, 350, -144,  86, "roof",  2,5,0.66,"ROOF SYSTEM"],
+  [  -4, 356, 158, 174, -158, 160, "roof",  2,5,0.62,"ROOF SYSTEM"],
+  /* site */
+  [-380,-132,   0, 128,  700, 718, "court", 1,0,0.74,"COURTYARD WALL"],
+  [ -46, 380,   0, 128,  700, 718, "court", 1,0,0.74,"COURTYARD WALL"],
+  [-140, -38,   0,   8,  240, 300, "step",  1,0,0.78,"ENTRANCE STEPS"],
+  [-140, -38,   8,  16,  200, 240, "step",  1,0,0.79,"ENTRANCE STEPS"],
+  [-140, -38,  16,  24,  160, 200, "step",  1,0,0.80,"ENTRANCE STEPS"],
+  [  60, 300,   0,   4,  330, 600, "water", 1,0,0.86,"REFLECTING POOL"],
+  [-372,-170,   0,  62,  620, 690, "hedge", 1,0,0.88,"PLANTING"],
+  [ 320, 372,   0,  96,  300, 620, "hedge", 1,0,0.89,"PLANTING"],
+  [ 300, 372,  24, 128, -150, -40, "hedge", 1,0,0.90,"PLANTING"],
+  /* interior partitions — only ever visible in the plan */
+  [-194,-186,  24, 150, -160, 152, "dark",  3,3,0.50],
+  [-340,-194,  24, 150,   -4,   4, "dark",  3,3,0.50],
+  [-186, -30,  24, 150,   16,  24, "dark",  3,3,0.50],
+  [ 166, 174,  24, 150, -130, 128, "dark",  3,3,0.50],
+  [ 174, 330,  24, 150,   -4,   4, "dark",  3,3,0.50]
+];
+
+/* glazing: [x0,x1, y0,y1, z, birth] */
+var GL=[
+  [-320,-232,  44, 172, 152, 0.70],
+  [-216,-128,  44, 172, 152, 0.71],
+  [-112, -44,  44, 172, 152, 0.72],
+  [ -28,  14,  40, 150, 120, 0.73],
+  [  46, 150,  44, 138, 128, 0.74],
+  [ 178, 300,  44, 138, 128, 0.75],
+  [-244,-124, 236, 318,  62, 0.76]
+];
+var SLAT={x0:-132,x1:-46,y0:0,y1:128,z:709,n:11,birth:0.82};
+
+/* rooms drive the interactive plan and the property figures */
+var ROOMS=[
+  {n:"LIVING",       x0:-340,x1:-194, z0:   4,z1:152, a:"52 m²", bed:0, t:"Double-height, glazed to the courtyard on two sides."},
+  {n:"KITCHEN",      x0:-340,x1:-194, z0:-160,z1: -4, a:"48 m²", bed:0, t:"North-lit, opening to the service court."},
+  {n:"MASTER SUITE", x0:-186,x1: -30, z0:  24,z1:152, a:"44 m²", bed:1, t:"Dual aspect, with the courtyard on the long side."},
+  {n:"STUDY",        x0:-186,x1: -30, z0:-160,z1: 16, a:"38 m²", bed:0, t:"The quiet end of the plan, furthest from the entrance."},
+  {n:"ENTRANCE",     x0: -30,x1:  16, z0:-100,z1:120, a:"14 m²", bed:0, t:"The glazed link. You arrive between the two volumes."},
+  {n:"BEDROOM 02",   x0:  16,x1: 166, z0:-130,z1:128, a:"34 m²", bed:1, t:"Opens directly onto the reflecting pool."},
+  {n:"BEDROOM 03",   x0: 174,x1: 330, z0:   4,z1:128, a:"29 m²", bed:1, t:"Screened by the timber louvres to the west."},
+  {n:"BEDROOM 04",   x0: 174,x1: 330, z0:-130,z1: -4, a:"27 m²", bed:1, t:"Garden level, with its own external door."}
+];
+
+/* ---- stage timeline over the single scroll value ---------- */
+function stages(p){
+  var s={};
+  s.build    = cl(p/0.42,0,1);                       /* 0.00–0.42 assembly   */
+  s.explode  = cl(ss(0.70,0.775,p)-ss(0.785,0.845,p),0,1);
+  s.flat     = cl(ss(0.79,0.868,p)-ss(0.895,0.945,p),0,1);
+  s.night    = ss(0.915,1.0,p);
+  s.day      = ss(0.08,0.50,p)*(1-s.night);
+  s.drawing  = Math.max(s.flat, 1-ss(0.02,0.34,p));  /* linework early and in plan */
+  return s;
+}
+function stageIndex(p){
+  var K=[0.06,0.16,0.30,0.42,0.54,0.62,0.70,0.79,0.89,0.94];
+  for(var i=0;i<K.length;i++) if(p<K[i]) return i;
+  return K.length;
+}
+
+function lookAt(eye,tgt){
+  var zx=eye[0]-tgt[0], zy=eye[1]-tgt[1], zz=eye[2]-tgt[2];
+  var zl=Math.hypot(zx,zy,zz)||1; zx/=zl; zy/=zl; zz/=zl;
+  var xx=zz, xy=0, xz=-zx;
+  var xl=Math.hypot(xx,xy,xz)||1; xx/=xl; xy/=xl; xz/=xl;
+  return { e:eye, _tgt:tgt, x:[xx,xy,xz],
+           y:[zy*xz-zz*xy, zz*xx-zx*xz, zx*xy-zy*xx], z:[zx,zy,zz] };
+}
+function keyf(p,ks){
+  for(var i=0;i<ks.length-1;i++){
+    if(p<=ks[i+1][0] || i===ks.length-2){
+      var a=ks[i],b=ks[i+1];
+      var t=cl((p-a[0])/((b[0]-a[0])||1),0,1); t=t*t*(3-2*t);
+      return [lerp(a[1][0],b[1][0],t),lerp(a[1][1],b[1][1],t),lerp(a[1][2],b[1][2],t)];
+    }
+  }
+  return ks[0][1];
+}
+var ASPECT=1.6;
+function camera(p,mx,my){
+  var eye=keyf(p,[
+    /* Assembly is the show, so the camera holds a legible three-quarter view
+       and only drifts. The building changes; the frame stays readable. */
+    [0.00,[1180, 640, 1780]],
+    [0.14,[1010, 500, 1600]],
+    [0.28,[ 760, 390, 1470]],
+    [0.42,[ 520, 290, 1400]],
+    [0.54,[ 210, 175, 1210]],
+    [0.62,[ -60, 124,  900]],
+    [0.70,[   0, 300,  880]],
+    [0.775,[210, 600,  900]],
+    [0.845,[ 90, 740,  520]],
+    [0.90,[   0, 830,   40]],
+    [0.955,[320, 320, 1000]],
+    [1.00,[ 450, 180,  800]]
+  ]);
+  var tgt=keyf(p,[
+    [0.00,[   0,  40,   40]],
+    [0.14,[   0,  60,   40]],
+    [0.28,[   0,  95,   30]],
+    [0.42,[ -20, 120,   30]],
+    [0.54,[ -60, 122,   40]],
+    [0.62,[ -92, 105,   60]],
+    [0.70,[ -60,  70,   60]],
+    [0.775,[-30, 120,    0]],
+    [0.845,[  0,  20,  -20]],
+    [0.90,[   0,   0,  -25]],
+    [0.955,[ -50,  90,    0]],
+    [1.00,[ -60, 105,    0]]
+  ]);
+  /* On a portrait viewport the same framing leaves the top third as empty sky,
+     so pull the camera in along its own axis rather than changing focal length —
+     that keeps the whole arc intact and just crops closer. */
+  if(ASPECT<0.95){
+    var k=lerp(0.62,0.88,cl((ASPECT-0.42)/0.53,0,1));
+    for(var q=0;q<3;q++) eye[q]=tgt[q]+(eye[q]-tgt[q])*k;
+    /* the furthest site element (courtyard wall) sits at z=718; keep the
+       eye outside it so the portrait pull-in can never cross the wall or
+       the timber screen. Clamp along the whole view ray so the framing the
+       arc was composed for is preserved, just held at a safe distance. */
+    var MINZ=940;
+    if(eye[2]<MINZ){
+      var vz=eye[2]-tgt[2];
+      if(vz>-1e-3){ eye[2]=MINZ; }
+      else { var s=(MINZ-tgt[2])/vz;
+        eye[0]=tgt[0]+(eye[0]-tgt[0])*s; eye[1]=tgt[1]+(eye[1]-tgt[1])*s; eye[2]=MINZ; }
+    }
+  }
+  var damp=1-ss(0.80,0.94,p);
+  eye[0]+=(mx||0)*140*damp; eye[1]+=(my||0)*52*damp;
+  return lookAt(eye,tgt);
+}
+
+function todLight(t){
+  var el=Math.sin(cl((t-0.05)/0.90,0,1)*Math.PI);
+  return { el:el, sun:0.06+el*0.92, day:ss(0.02,0.32,el), night:1-ss(0.0,0.16,el) };
+}
+function sunAngle(p,S){ return lerp(0.20,0.80,ss(0.06,0.56,p)) - S.night*0.72; }
+
+/* Real solar geometry (NOAA-simplified). Given the site latitude, the day of
+   the year and the hour, returns the sun's elevation and azimuth in radians.
+   Accurate to a fraction of a degree at the solstices and equinox — the
+   "shade in summer, low winter sun" claim becomes physically demonstrable. */
+var SITE={ lat:38.9, dayOfYear:172 };   /* temperate northern latitude, summer default */
+function solarPos(lat, doy, hour){
+  var rad=Math.PI/180;
+  var decl=23.45*Math.sin(rad*360*(284+doy)/365);
+  var H=15*(hour-12);
+  var latR=lat*rad, dR=decl*rad, HR=H*rad;
+  var el=Math.asin(Math.sin(latR)*Math.sin(dR)+Math.cos(latR)*Math.cos(dR)*Math.cos(HR));
+  var az=Math.atan2(-Math.sin(HR), Math.tan(dR)*Math.cos(latR)-Math.sin(latR)*Math.cos(HR));
+  return { el:el, az:az };
+}
+/* map a 0..1 time-of-day (05:00..23:00, matching the slider) + season to a light
+   vector. Azimuth 0 = due south (+z toward viewer here), east negative. */
+function solarVector(tod, doy, lat){
+  var hour=lerp(5,23,cl(tod,0,1));
+  var s=solarPos(lat, doy, hour);
+  var el=Math.max(s.el, 0.03);                 /* keep a sliver above horizon */
+  var ce=Math.cos(el), se=Math.sin(el);
+  /* azimuth measured from south; project onto the scene's x (east-west) / z (north-south) */
+  var x=ce*Math.sin(s.az), y=se, z=ce*Math.cos(s.az);
+  return { L:[x,y,z], el:s.el };
+}
+function skyStops(p,S){
+  function mx(a,b,t){ return [lerp(a[0],b[0],t),lerp(a[1],b[1],t),lerp(a[2],b[2],t)]; }
+  var dawn=[[10,11,16],[26,24,30],[86,54,36],[16,14,13]];
+  var day =[[ 56,84,124],[126,156,186],[196,208,218],[86,92,94]];
+  var pap =[[26,26,28],[30,30,32],[34,34,36],[24,24,26]];
+  var nite=[[ 6, 8,16],[ 12,16,30],[ 44,38,52],[ 8, 8,12]];
+  var o=[],i;
+  for(i=0;i<4;i++){
+    var c=mx(dawn[i],day[i],S.day);
+    c=mx(c,pap[i],S.flat);
+    c=mx(c,nite[i],S.night);
+    o.push([Math.round(c[0]),Math.round(c[1]),Math.round(c[2])]);
+  }
+  return o;
+}
+function rgb(c,a){ return a===undefined?"rgb("+(c[0]|0)+","+(c[1]|0)+","+(c[2]|0)+")"
+                                       :"rgba("+(c[0]|0)+","+(c[1]|0)+","+(c[2]|0)+","+a+")"; }
+
+/* ============================================================
+   DRAW
+   opts: { hlRooms:[names], hlMat:"timber", hoverRoom:name }
+   returns { rooms:[{n,poly,cx,cy}], stage, flat }
+   ============================================================ */
+function drawScene(ctx,W,H,p,mx,my,opts){
+  opts=opts||{};
+  var S=stages(p); ASPECT=W/Math.max(H,1);
+  if(opts.explodeOv!=null) S.explode=opts.explodeOv;
+  if(opts.flatOv!=null)    S.flat=opts.flatOv;
+  if(opts.tod!=null){ var T=todLight(opts.tod); S.day=T.day*(1-S.flat); S.night=T.night*(1-S.flat); S._sun=T.sun; }
+  var dis=opts.dissolve||0, xray=opts.xray||0, iso=(opts.isolate==null?-1:opts.isolate);
+  var cam=camera(p,mx,my);
+  if(opts.yaw||opts.pitch){
+    var tg=cam._tgt||[0,80,0], ey=cam.e.slice();
+    var dx=ey[0]-tg[0], dy=ey[1]-tg[1], dz=ey[2]-tg[2];
+    var rad=Math.hypot(dx,dz)||1, ang=Math.atan2(dz,dx)+(opts.yaw||0);
+    ey=[tg[0]+Math.cos(ang)*rad, Math.max(tg[1]+30, tg[1]+dy+(opts.pitch||0)*rad*0.55), tg[2]+Math.sin(ang)*rad];
+    cam=lookAt(ey,tg);
+  }
+  /* Steerable composition. The page pushes the building into its own territory
+     so type never has to sit on top of geometry. */
+  var cxF=(opts.cx==null?0.5:opts.cx), cyF=(opts.cy==null?0.57:opts.cy);
+  var zoom=(opts.zoom==null?1:opts.zoom);
+  var f=W*(W<760?1.30:1.04)*zoom, ox=W*cxF, oy=H*(cyF-0.08*S.flat);
+  var sky=skyStops(p,S);
+
+  var g=ctx.createLinearGradient(0,0,0,H);
+  g.addColorStop(0,rgb(sky[0])); g.addColorStop(0.50,rgb(sky[1]));
+  g.addColorStop(0.73,rgb(sky[2])); g.addColorStop(1,rgb(sky[3]));
+  ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+
+  function pj(x,y,z){
+    var vx=x-cam.e[0],vy=y-cam.e[1],vz=z-cam.e[2];
+    var X=vx*cam.x[0]+vy*cam.x[1]+vz*cam.x[2];
+    var Y=vx*cam.y[0]+vy*cam.y[1]+vz*cam.y[2];
+    var Z=-(vx*cam.z[0]+vy*cam.z[1]+vz*cam.z[2]);
+    return [ox+X*f/Z, oy-Y*f/Z, Z];
+  }
+  var L;
+  if(opts.tod!=null && opts.solar!==false){
+    var sv=solarVector(opts.tod, (opts.doy!=null?opts.doy:SITE.dayOfYear), (opts.lat!=null?opts.lat:SITE.lat));
+    L=sv.L;
+  } else {
+    var sa=(S._sun!=null?S._sun:sunAngle(p,S));
+    L=[Math.cos(sa)*0.58, Math.max(0.08,Math.sin(sa)), 0.52];
+  }
+  var ll=Math.hypot(L[0],L[1],L[2])||1; L=[L[0]/ll,L[1]/ll,L[2]/ll];
+
+  /* ---- ground ---- */
+  (function(){
+    var q=[pj(-6000,0,6000),pj(6000,0,6000),pj(6000,0,-6000),pj(-6000,0,-6000)];
+    for(var i=0;i<4;i++) if(q[i][2]<=8) return;
+    ctx.beginPath(); ctx.moveTo(q[0][0],q[0][1]);
+    for(i=1;i<4;i++) ctx.lineTo(q[i][0],q[i][1]);
+    ctx.closePath();
+    var gg=ctx.createLinearGradient(0,H*0.42,0,H);
+    function mixc(a,b,t){ return [lerp(a[0],b[0],t),lerp(a[1],b[1],t),lerp(a[2],b[2],t)]; }
+    var far=mixc(mixc([70,56,44],[128,132,128],S.day),[26,26,28],S.flat);
+    var near=mixc(mixc([38,32,26],[86,86,80],S.day),[22,22,24],S.flat);
+    far=mixc(far,[10,11,18],S.night); near=mixc(near,[6,7,12],S.night);
+    gg.addColorStop(0,rgb(far)); gg.addColorStop(1,rgb(near));
+    ctx.fillStyle=gg; ctx.fill();
+  })();
+
+  /* ---- terrain contours: the site before anything is built ---- */
+  var terr=(1-ss(0.0,0.16,p))*(1-S.flat);
+  if(terr>0.01){
+    ctx.save(); ctx.globalAlpha=terr*0.34;
+    ctx.strokeStyle="rgba(217,146,78,.75)"; ctx.lineWidth=1;
+    for(var c=0;c<5;c++){
+      var rr=420+c*230; ctx.beginPath();
+      for(var a=0;a<=40;a++){
+        var an=a/40*Math.PI*2;
+        var wob=1+Math.sin(an*3+c)*0.13+Math.cos(an*5-c)*0.07;
+        var pt=pj(Math.cos(an)*rr*wob, 0, Math.sin(an)*rr*wob*0.8+40);
+        if(pt[2]<10) { a=99; break; }
+        a===0?ctx.moveTo(pt[0],pt[1]):ctx.lineTo(pt[0],pt[1]);
+      }
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  /* ---- born / rising ---- */
+  function life(b){
+    if(b.length<10) return {a:1,rise:0};
+    var birth=b[9];
+    var t=ss(birth,birth+0.07,S.build);
+    return {a:t, rise:(1-ss2(birth,birth+0.09,S.build))*70};
+  }
+  function explodeY(layer){
+    return S.explode*[0,26,86,150,230,320][layer||0];
+  }
+
+  /* ---- cast shadows on the ground ---- */
+  if(S.day>0.05 && S.flat<0.5){
+    ctx.save(); ctx.globalAlpha=0.30*S.day*(1-S.flat)*(1-S.night*0.8);
+    ctx.fillStyle="#14110C";
+    for(var i=0;i<HS.length;i++){
+      var b=HS[i]; if(b[7]===3) continue;
+      var lf=life(b); if(lf.a<0.05) continue;
+      var h=b[3]+explodeY(b[8]);
+      var dx=-L[0]*h/L[1], dz=-L[2]*h/L[1];
+      var P=[pj(b[0]+dx,0.6,b[5]+dz),pj(b[1]+dx,0.6,b[5]+dz),
+             pj(b[1]+dx,0.6,b[4]+dz),pj(b[0]+dx,0.6,b[4]+dz)];
+      /* ground quads viewed at grazing angles stretch to the horizon once a
+         corner nears the camera, so hold shadows to a larger near margin */
+      if(P[0][2]<60||P[1][2]<60||P[2][2]<60||P[3][2]<60) continue;
+      ctx.beginPath(); ctx.moveTo(P[0][0],P[0][1]);
+      for(var k=1;k<4;k++) ctx.lineTo(P[k][0],P[k][1]);
+      ctx.closePath(); ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  /* ---- setting-out lines: the plan drawn before it is built ---- */
+  if(S.build<1 && S.flat<0.4){
+    ctx.save(); ctx.strokeStyle="rgba(217,146,78,.9)"; ctx.lineWidth=1;
+    for(i=0;i<HS.length;i++){
+      b=HS[i]; if(b[7]===3) continue;
+      var pre=ss(b[9]-0.20,b[9]-0.02,S.build)*(1-ss(b[9],b[9]+0.05,S.build));
+      if(pre<0.02) continue;
+      ctx.globalAlpha=pre*0.85;
+      var Q=[pj(b[0],1,b[5]),pj(b[1],1,b[5]),pj(b[1],1,b[4]),pj(b[0],1,b[4])];
+      if(Q[0][2]<12||Q[1][2]<12||Q[2][2]<12||Q[3][2]<12) continue;
+      ctx.beginPath(); ctx.moveTo(Q[0][0],Q[0][1]);
+      for(k=1;k<4;k++) ctx.lineTo(Q[k][0],Q[k][1]);
+      ctx.closePath(); ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  var FN=[[0,0,1],[0,0,-1],[1,0,0],[-1,0,0],[0,1,0],[0,-1,0]];
+  var quads=[], rooms=[];
+
+  function pushBox(b,idx){
+    var kind=b[7], lf=life(b), alpha;
+    if(kind===1||kind===2) alpha=lf.a*(1-S.flat);
+    else if(kind===3)      alpha=S.flat;
+    else                   alpha=lf.a;
+    if(alpha<=0.012) return;
+
+    var ey=explodeY(b[8]), lvl=1+idx*0.75;
+    var y0=lerp(b[2]+ey-lf.rise, lvl,   S.flat);
+    var y1=lerp(b[3]+ey-lf.rise, lvl+4, S.flat);
+    var x0=b[0],x1=b[1],z0=b[4],z1=b[5];
+    var V=[[x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1],
+           [x0,y0,z0],[x1,y0,z0],[x1,y1,z0],[x0,y1,z0]];
+    var F=[[0,1,2,3],[5,4,7,6],[1,5,6,2],[4,0,3,7],[3,2,6,7],[4,5,1,0]];
+    var cx=(x0+x1)/2,cy=(y0+y1)/2,cz=(z0+z1)/2;
+    for(var i=0;i<6;i++){
+      var n=FN[i];
+      var fx=cx+n[0]*(x1-x0)/2, fy=cy+n[1]*(y1-y0)/2, fz=cz+n[2]*(z1-z0)/2;
+      if((cam.e[0]-fx)*n[0]+(cam.e[1]-fy)*n[1]+(cam.e[2]-fz)*n[2]<=0) continue;
+      var q=F[i],P=[];
+      for(var k=0;k<4;k++) P.push(pj(V[q[k]][0],V[q[k]][1],V[q[k]][2]));
+      if(P[0][2]<12||P[1][2]<12||P[2][2]<12||P[3][2]<12) continue;
+      quads.push({d:Math.sqrt((cx-cam.e[0])*(cx-cam.e[0])+(cy-cam.e[1])*(cy-cam.e[1])+(cz-cam.e[2])*(cz-cam.e[2])),
+                  P:P,n:n,m:b[6],top:i===4,kind:kind,a:alpha,lo:b[2]+ey,
+                  part:b[10]||null, layer:b[8]});
+    }
+  }
+  for(i=0;i<HS.length;i++) pushBox(HS[i],i);
+  /* isolate a layer: everything else recedes */
+  if(iso>=0) for(i=0;i<quads.length;i++) if(quads[i].layer!==iso) quads[i].a*=0.10;
+  /* x-ray: envelope goes transparent, frame stays solid */
+  if(xray>0) for(i=0;i<quads.length;i++){
+    var isFrame=(quads[i].m==="steel"||quads[i].m==="wall2");
+    quads[i].a*= isFrame ? 1 : (1-xray*0.84);
+    quads[i].xr=xray*(isFrame?1:0.45);
+  }
+  if(dis>0) for(i=0;i<quads.length;i++) quads[i].a*=(1-dis);
+
+  /* glazing */
+  var glow=Math.max(ss(0.50,0.72,p)*0.5, S.night)*(1-S.flat);
+  for(i=0;i<GL.length;i++){
+    var b2=GL[i], a=ss(b2[5],b2[5]+0.07,S.build)*(1-S.flat);
+    if(a<=0.012) continue;
+    var ey2=explodeY(3), r2=(1-ss2(b2[5],b2[5]+0.09,S.build))*70;
+    var Y0=b2[2]+ey2-r2, Y1=b2[3]+ey2-r2;
+    var P2=[pj(b2[0],Y0,b2[4]),pj(b2[1],Y0,b2[4]),pj(b2[1],Y1,b2[4]),pj(b2[0],Y1,b2[4])];
+    if(P2[0][2]<12||P2[1][2]<12||P2[2][2]<12||P2[3][2]<12) continue;
+    var gdx=(b2[0]+b2[1])/2-cam.e[0], gdy=(Y0+Y1)/2-cam.e[1], gdz=b2[4]-cam.e[2];
+    quads.push({d:Math.sqrt(gdx*gdx+gdy*gdy+gdz*gdz),
+                P:P2,n:[0,0,1],m:"glass",a:a,glow:glow,kind:0,lo:Y0});
+  }
+  /* timber screen */
+  (function(){
+    var a=ss(SLAT.birth,SLAT.birth+0.07,S.build)*(1-S.flat);
+    if(a<=0.012) return;
+    var w=(SLAT.x1-SLAT.x0)/(SLAT.n*2-1);
+    for(var s2=0;s2<SLAT.n;s2++){
+      var X0=SLAT.x0+s2*w*2, X1=X0+w;
+      var P3=[pj(X0,1,SLAT.z),pj(X1,1,SLAT.z),pj(X1,SLAT.y1,SLAT.z),pj(X0,SLAT.y1,SLAT.z)];
+      if(P3[0][2]<12||P3[1][2]<12||P3[2][2]<12||P3[3][2]<12) continue;
+      var tdx=(X0+X1)/2-cam.e[0], tdy=SLAT.y1/2-cam.e[1], tdz=SLAT.z-cam.e[2];
+      quads.push({d:Math.sqrt(tdx*tdx+tdy*tdy+tdz*tdz),
+                  P:P3,n:[0,0,1],m:"timber",a:a,kind:1,lo:0});
+    }
+  })();
+
+  quads.sort(function(a,b){ return b.d-a.d; });
+
+  var haze=sky[2], hlMat=opts.hlMat;
+  for(i=0;i<quads.length;i++){
+    var q=quads[i], col, alpha=q.a;
+    if(q.m==="glass"){
+      var base=[22,26,32], skyRef=[sky[1][0]*0.55,sky[1][1]*0.55,sky[1][2]*0.6];
+      var lit=[lerp(base[0],skyRef[0],0.55),lerp(base[1],skyRef[1],0.55),lerp(base[2],skyRef[2],0.55)];
+      col=[lerp(lit[0],255,q.glow*0.9),lerp(lit[1],196,q.glow*0.9),lerp(lit[2],132,q.glow*0.9)];
+    } else {
+      var m=MAT[q.m]||MAT.wall;
+      var d=Math.max(0,q.n[0]*L[0]+q.n[1]*L[1]+q.n[2]*L[2]);
+      var amb=0.22+0.10*S.day-0.10*S.night;
+      var t=amb+(1-amb)*d;
+      col=[lerp(m[1][0],m[0][0],t),lerp(m[1][1],m[0][1],t),lerp(m[1][2],m[0][2],t)];
+      if(S.night>0.02){                       /* warm bounce from the windows */
+        var b3=S.night*(q.n[2]>0.5?0.34:0.12);
+        col=[lerp(col[0],236,b3*0.5),lerp(col[1],168,b3*0.5),lerp(col[2],104,b3*0.5)];
+      }
+      if(hlMat && q.m===hlMat){ col=[lerp(col[0],224,0.5),lerp(col[1],150,0.5),lerp(col[2],80,0.5)]; }
+      if(S.flat>0.01){
+        var paper=q.kind===3?[38,38,42]:(q.top?[238,234,227]:[148,144,138]);
+        col=[lerp(col[0],paper[0],S.flat),lerp(col[1],paper[1],S.flat),lerp(col[2],paper[2],S.flat)];
+      }
+    }
+    var hz=cl((q.d-800)/3000,0,0.66)*(1-S.flat);
+    col=[lerp(col[0],haze[0],hz),lerp(col[1],haze[1],hz),lerp(col[2],haze[2],hz)];
+
+    ctx.globalAlpha=alpha;
+    ctx.beginPath(); ctx.moveTo(q.P[0][0],q.P[0][1]);
+    for(var k2=1;k2<4;k2++) ctx.lineTo(q.P[k2][0],q.P[k2][1]);
+    ctx.closePath();
+
+    /* vertical gradient across the face reads as sky-light plus ground occlusion.
+       Only worth allocating on faces tall enough to show it; below ~18px a flat
+       midtone is indistinguishable, so we skip the gradient entirely. */
+    if(!q.top && S.flat<0.9){
+      var ys=[q.P[0][1],q.P[1][1],q.P[2][1],q.P[3][1]];
+      var yTop=Math.min.apply(null,ys), yBot=Math.max.apply(null,ys);
+      if(yBot-yTop>=18){
+        var fg=ctx.createLinearGradient(0,yTop,0,yBot);
+        fg.addColorStop(0,rgb([col[0]*1.10,col[1]*1.09,col[2]*1.08]));
+        fg.addColorStop(1,rgb([col[0]*0.80,col[1]*0.80,col[2]*0.82]));
+        ctx.fillStyle=fg;
+      } else ctx.fillStyle=rgb([col[0]*0.95,col[1]*0.95,col[2]*0.95]);
+    } else ctx.fillStyle=rgb(col);
+    ctx.fill();
+
+    if(S.drawing>0.05){
+      ctx.strokeStyle="rgba(20,20,22,"+(S.drawing*0.7*alpha).toFixed(3)+")";
+      ctx.lineWidth=S.flat>0.6?1.4:1; ctx.stroke();
+    }
+    if(q.xr>0.02){
+      ctx.globalAlpha=q.xr;
+      ctx.strokeStyle="rgba(120,196,232,.85)"; ctx.lineWidth=1; ctx.stroke();
+      ctx.globalAlpha=alpha;
+    }
+    if(dis>0.02 && q.kind!==1){
+      /* mid-dissolve: warm edges brighten as the fills fade */
+      ctx.globalAlpha=dis*(1-ss(0.72,1,dis))*1.4;
+      ctx.strokeStyle="rgba(217,146,78,.9)"; ctx.lineWidth=1; ctx.stroke();
+      /* end state: a faint blueprint wireframe persists — the house becomes a drawing */
+      if(dis>0.62){
+        ctx.globalAlpha=ss(0.62,0.98,dis)*0.5;
+        ctx.strokeStyle="rgba(120,196,232,.8)"; ctx.lineWidth=1; ctx.stroke();
+      }
+      ctx.globalAlpha=alpha;
+    }
+    if(q.part && opts.hoverPart===q.part){
+      ctx.globalAlpha=0.34; ctx.fillStyle="#D9924E"; ctx.fill();
+      ctx.globalAlpha=1; ctx.strokeStyle="#F0B673"; ctx.lineWidth=1.6; ctx.stroke();
+      ctx.globalAlpha=alpha;
+    }
+    if(S.explode>0.05 && q.kind===0){
+      ctx.strokeStyle="rgba(217,146,78,"+(S.explode*0.30*alpha).toFixed(3)+")";
+      ctx.lineWidth=1; ctx.stroke();
+    }
+    ctx.globalAlpha=1;
+  }
+
+  /* ---- room hit areas + labels, only in the plan ---- */
+  if(S.flat>0.35){
+    var hov=opts.hoverRoom, hl=opts.hlRooms||[];
+    ctx.save();
+    for(i=0;i<ROOMS.length;i++){
+      var R=ROOMS[i];
+      var P4=[pj(R.x0,7,R.z1),pj(R.x1,7,R.z1),pj(R.x1,7,R.z0),pj(R.x0,7,R.z0)];
+      if(P4[0][2]<12||P4[1][2]<12||P4[2][2]<12||P4[3][2]<12) continue;
+      var on=(hov===R.n)||hl.indexOf(R.n)>=0;
+      ctx.beginPath(); ctx.moveTo(P4[0][0],P4[0][1]);
+      for(k2=1;k2<4;k2++) ctx.lineTo(P4[k2][0],P4[k2][1]);
+      ctx.closePath();
+      if(on){
+        ctx.globalAlpha=S.flat*0.5; ctx.fillStyle="#D9924E"; ctx.fill();
+        ctx.globalAlpha=S.flat; ctx.strokeStyle="#8A5720"; ctx.lineWidth=2; ctx.stroke();
+      }
+      var mxp=(P4[0][0]+P4[2][0])/2, myp=(P4[0][1]+P4[2][1])/2;
+      /* scale the label to the room's own on-screen size so it reads at any
+         viewport and never spills its rectangle */
+      var rpw=Math.hypot(P4[1][0]-P4[0][0],P4[1][1]-P4[0][1]);
+      var rph=Math.hypot(P4[3][0]-P4[0][0],P4[3][1]-P4[0][1]);
+      var rmin=Math.min(rpw,rph);
+      var fs=cl(rmin*0.12, 9, 20);
+      var showArea=on||rmin>64;              /* progressive disclosure on small rooms */
+      ctx.globalAlpha=S.flat*(on?1:0.72);
+      ctx.fillStyle=on?"#241505":"#3A362F";
+      ctx.font='500 '+fs.toFixed(1)+'px "IBM Plex Mono",monospace';
+      ctx.textAlign="center"; ctx.textBaseline="middle";
+      /* keep the name inside the room box */
+      var name=R.n, maxw=rpw*0.92;
+      if(ctx.measureText(name).width>maxw && maxw>16){
+        while(name.length>3 && ctx.measureText(name+"…").width>maxw) name=name.slice(0,-1);
+        if(name!==R.n) name=name+"…";
+      }
+      ctx.fillText(name,mxp,myp-(showArea?fs*0.62:0));
+      if(showArea){
+        ctx.globalAlpha=S.flat*(on?0.9:0.5);
+        ctx.font='500 '+(fs*0.86).toFixed(1)+'px "IBM Plex Mono",monospace';
+        ctx.fillText(R.a,mxp,myp+fs*0.72);
+      }
+      rooms.push({n:R.n,poly:[[P4[0][0],P4[0][1]],[P4[1][0],P4[1][1]],[P4[2][0],P4[2][1]],[P4[3][0],P4[3][1]]],
+                  cx:mxp,cy:myp,t:R.t,a:R.a});
+    }
+    ctx.restore(); ctx.globalAlpha=1;
+  }
+
+  /* ---- dimensions mode: metric room sizes, envelope lines, scale bar, north --- */
+  if(opts.dims && S.flat>0.35){
+    var MPU=0.04906;   /* metres per world unit, calibrated to the room areas */
+    ctx.save();
+    ctx.globalAlpha=S.flat;
+    ctx.strokeStyle="rgba(217,146,78,.55)"; ctx.fillStyle="#C9A27A";
+    ctx.lineWidth=1; ctx.font='500 10px "IBM Plex Mono",monospace';
+    ctx.textAlign="center"; ctx.textBaseline="middle";
+    function dimText(m){ return m.toFixed(1)+"m"; }
+    /* per-room internal dimensions */
+    for(i=0;i<ROOMS.length;i++){
+      var Rd=ROOMS[i];
+      var Pd=[pj(Rd.x0,7,Rd.z1),pj(Rd.x1,7,Rd.z1),pj(Rd.x1,7,Rd.z0),pj(Rd.x0,7,Rd.z0)];
+      if(Pd[0][2]<12||Pd[1][2]<12||Pd[2][2]<12||Pd[3][2]<12) continue;
+      var wpx=Math.hypot(Pd[1][0]-Pd[0][0],Pd[1][1]-Pd[0][1]);
+      if(wpx<40) continue;                    /* skip rooms too small to annotate */
+      var wM=Math.abs(Rd.x1-Rd.x0)*MPU, dM=Math.abs(Rd.z1-Rd.z0)*MPU;
+      var cxr=(Pd[0][0]+Pd[2][0])/2, cyr=(Pd[0][1]+Pd[2][1])/2;
+      ctx.globalAlpha=S.flat*0.75;
+      ctx.fillText(dimText(wM)+" × "+dimText(dM), cxr, cyr+ (wpx>70?14:11));
+    }
+    /* overall envelope dimension line along the bottom edge */
+    var eMinX=1e9,eMaxX=-1e9,eMinZ=1e9,eMaxZ=-1e9;
+    for(i=0;i<ROOMS.length;i++){ var rr=ROOMS[i];
+      eMinX=Math.min(eMinX,rr.x0); eMaxX=Math.max(eMaxX,rr.x1);
+      eMinZ=Math.min(eMinZ,rr.z0); eMaxZ=Math.max(eMaxZ,rr.z1); }
+    var envW=(eMaxX-eMinX)*MPU, envD=(eMaxZ-eMinZ)*MPU;
+    function dimLine(ax,az,bx,bz,label,off){
+      var A=pj(ax,7,az), B=pj(bx,7,bz);
+      if(A[2]<12||B[2]<12) return;
+      var dx=B[0]-A[0], dy=B[1]-A[1], len=Math.hypot(dx,dy)||1;
+      var nx=-dy/len, ny=dx/len;               /* normal for the offset */
+      var oax=A[0]+nx*off, oay=A[1]+ny*off, obx=B[0]+nx*off, oby=B[1]+ny*off;
+      ctx.globalAlpha=S.flat*0.7; ctx.strokeStyle="rgba(217,146,78,.6)"; ctx.lineWidth=1;
+      ctx.beginPath(); ctx.moveTo(oax,oay); ctx.lineTo(obx,oby); ctx.stroke();
+      /* tick ends */
+      ctx.beginPath(); ctx.moveTo(oax-nx*4,oay-ny*4); ctx.lineTo(oax+nx*4,oay+ny*4);
+      ctx.moveTo(obx-nx*4,oby-ny*4); ctx.lineTo(obx+nx*4,oby+ny*4); ctx.stroke();
+      ctx.fillStyle="#D9924E"; ctx.globalAlpha=S.flat;
+      ctx.fillText(label, (oax+obx)/2+nx*10, (oay+oby)/2+ny*10);
+    }
+    dimLine(eMinX,eMaxZ,eMaxX,eMaxZ, envW.toFixed(1)+"m", 26);
+    dimLine(eMaxX,eMaxZ,eMaxX,eMinZ, envD.toFixed(1)+"m", 26);
+    /* scale bar (5 m) bottom-left of the canvas */
+    var p0=pj(eMinX,7,eMaxZ), p5=pj(eMinX+5/MPU,7,eMaxZ);
+    if(p0[2]>12 && p5[2]>12){
+      var barPx=Math.hypot(p5[0]-p0[0],p5[1]-p0[1]);
+      var bx0=W*0.06, by0=H*0.9;
+      ctx.globalAlpha=S.flat*0.9; ctx.strokeStyle="#C9A27A"; ctx.lineWidth=2;
+      ctx.beginPath(); ctx.moveTo(bx0,by0); ctx.lineTo(bx0+barPx,by0);
+      ctx.moveTo(bx0,by0-4); ctx.lineTo(bx0,by0+4);
+      ctx.moveTo(bx0+barPx,by0-4); ctx.lineTo(bx0+barPx,by0+4); ctx.stroke();
+      ctx.fillStyle="#C9A27A"; ctx.textAlign="left"; ctx.globalAlpha=S.flat;
+      ctx.fillText("0", bx0-2, by0+14); ctx.fillText("5 m", bx0+barPx-8, by0+14);
+    }
+    /* north arrow top-right */
+    var nax=W*0.93, nay=H*0.16;
+    ctx.globalAlpha=S.flat*0.9; ctx.strokeStyle="#C9A27A"; ctx.fillStyle="#C9A27A"; ctx.lineWidth=1.4;
+    ctx.beginPath(); ctx.moveTo(nax,nay+16); ctx.lineTo(nax,nay-16); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(nax,nay-16); ctx.lineTo(nax-4,nay-8); ctx.lineTo(nax+4,nay-8); ctx.closePath(); ctx.fill();
+    ctx.textAlign="center"; ctx.globalAlpha=S.flat;
+    ctx.font='600 11px "IBM Plex Mono",monospace'; ctx.fillText("N", nax, nay-24);
+    ctx.restore(); ctx.globalAlpha=1;
+  }
+
+  /* ---- window bloom at night ---- */
+  if(S.night>0.03){
+    ctx.save(); ctx.globalCompositeOperation="lighter";
+    for(i=0;i<GL.length;i++){
+      var b4=GL[i];
+      var c4=pj((b4[0]+b4[1])/2,(b4[2]+b4[3])/2,b4[4]);
+      if(c4[2]<12) continue;
+      var rad=Math.max(40,(b4[1]-b4[0])*f/c4[2]*0.9);
+      var bg=ctx.createRadialGradient(c4[0],c4[1],0,c4[0],c4[1],rad);
+      bg.addColorStop(0,"rgba(255,190,120,"+(0.26*S.night).toFixed(3)+")");
+      bg.addColorStop(1,"rgba(255,190,120,0)");
+      ctx.fillStyle=bg; ctx.fillRect(c4[0]-rad,c4[1]-rad,rad*2,rad*2);
+    }
+    ctx.restore();
+  }
+  var parts=[];
+  for(i=quads.length-1;i>=0;i--){
+    var qq=quads[i];
+    if(!qq.part||qq.a<0.25) continue;
+    parts.push({n:qq.part,poly:[[qq.P[0][0],qq.P[0][1]],[qq.P[1][0],qq.P[1][1]],
+                                [qq.P[2][0],qq.P[2][1]],[qq.P[3][0],qq.P[3][1]]]});
+  }
+  return { rooms:rooms, parts:parts, flat:S.flat, stage:stageIndex(p), S:S };
+}
+function pointInPoly(x,y,poly){
+  var inside=false;
+  for(var i=0,j=poly.length-1;i<poly.length;j=i++){
+    var xi=poly[i][0],yi=poly[i][1],xj=poly[j][0],yj=poly[j][1];
+    if(((yi>y)!==(yj>y)) && (x < (xj-xi)*(y-yi)/((yj-yi)||1e-6)+xi)) inside=!inside;
+  }
+  return inside;
+}
+
+/* ============================================================
+   MERIDIAN — page controller
+   07 scroll state · 08 story · 09 interaction · 10 ui · 11 a11y
+   One scroll value. One text slot. One canvas. No duplicate systems.
+   ============================================================ */
+(function(){
+"use strict";
+try{
+var RM=matchMedia("(prefers-reduced-motion: reduce)").matches;
+var TOUCH=matchMedia("(hover:none),(pointer:coarse)").matches;
+function $(s,c){return (c||document).querySelector(s);}
+function $$(s,c){return Array.prototype.slice.call((c||document).querySelectorAll(s));}
+$("#yr").textContent=new Date().getFullYear();
+
+/* ---------- 08 · STORY --------------------------------------------------
+   MODE 1 cinematic (journey) → MODE 2 hands-on (arrival + explore)
+   → MODE 3 cinematic again (proof + finale).
+
+   JBAND  where each stage sits along the journey's own scroll, 0–1.
+   JMAP   journey scroll → model timeline p. This curve is what makes
+          each stage land on a real construction event instead of on
+          an arbitrary fraction of a very tall box. Every band edge
+          below is a birth in the geometry: podium, core, steel,
+          volumes, roof, glass, planting.
+   ------------------------------------------------------------------ */
+var JOURNEY=[
+ {e:"Meridian House",h:"A building is not<br>a photograph.",c:"It is a sequence. Scroll, and it happens in front of you."},
+ {e:"01 — <b>The ground</b>",h:"First the lines,<br>then the plinth.",c:"Setting-out lines land before anything is built, then the limestone podium. The house sits on the site rather than in it."},
+ {e:"02 — <b>The frame</b>",h:"Structure<br>before skin.",c:"A concrete core, then a line of steel piers. Architects read a building this way; almost no property site shows it."},
+ {e:"03 — <b>The massing</b>",h:"Two volumes,<br>one glazed link.",c:"Living wing, bedroom wing, and the upper storey set back so it disappears as you approach."},
+ {e:"04 — <b>The roof</b>",h:"A 2.4 metre<br>overhang.",c:"Shade in summer, low winter sun straight into the rooms. The last piece of the object."},
+ {e:"05 — <b>Material</b>",h:"Stone, concrete,<br>larch, glass.",c:"Light, shadow and sun angle all run off one value, so the scene never disagrees with itself."},
+ {e:"06 — <b>The landscape</b>",h:"Wall, water,<br>planting.",c:"The courtyard closes, the reflecting pool fills, the boundary planting arrives. Now it is a place."},
+ {e:"07 — <b>The approach</b>",h:"You see the roofline<br>before the door.",c:"The order in which anyone actually meets a building."},
+ {e:"08 — <b>The threshold</b>",h:"The wall gives you<br>one opening.",c:"Larch set into stone. Withholding the house is what makes the courtyard land."}
+];
+var JBAND=[0,0.08,0.19,0.31,0.42,0.53,0.64,0.75,0.87,1];
+var JMAP =[[0,0],[0.08,0.02],[0.19,0.075],[0.31,0.145],[0.42,0.215],
+           [0.53,0.285],[0.64,0.355],[0.75,0.44],[0.87,0.53],[1,0.62]];
+var JEND =0.62;   /* the threshold. Everything after this is hands-on. */
+
+/* the deliberate handover: cinema stops, the instrument starts */
+var ARRIVE=[
+ {e:"You have arrived",h:"Explore<br>the house.",c:"That is the end of the sequence. Nothing below here is on rails."},
+ {e:"Now it is yours",h:"Take it<br>apart.",c:"The controls are already open, bottom right.",k:["Drag","Hover","Switch","Sun"]}
+];
+
+/* four prompts, one per control. If a control goes untouched while its
+   prompt is up, the building demonstrates it — so this section is never
+   still, whether or not the visitor reaches for the mouse. */
+var EXPLORE=[
+ {e:"01 — <b>Orbit</b>",h:"Drag<br>to look.",c:"Take hold of the building and turn it. This is a live model, not a video of one.",d:"drag"},
+ {e:"02 — <b>Identify</b>",h:"Hover<br>to discover.",c:"Point at any element and it says what it is and what it is doing there.",d:"hover"},
+ {e:"03 — <b>Read it</b>",h:"Switch how<br>you see it.",c:"Model. X-ray. Exploded. Plan. Night. Five readings of one house, one click apart.",d:"mode"},
+ {e:"04 — <b>Light</b>",h:"Move<br>the sun.",c:"Drag the slider. The shadows swing from morning through to dusk.",d:"sun"}
+];
+
+/* every figure is proved on the model, and the model moves for the whole
+   length of the fact — seq / xr / ex / zm / sun drive that movement. */
+var PROOF=[
+ {e:"01 — <b>Bedrooms</b>",h:"Four.",c:"Not a number in a table. The four rooms themselves, lighting one after another.",
+  m:"plan",r:["MASTER SUITE","BEDROOM 02","BEDROOM 03","BEDROOM 04"],seq:1},
+ {e:"02 — <b>Internal area</b>",h:"286 m².",c:"Eight rooms, each labelled with its own area, adding up in front of you.",
+  m:"plan",r:["LIVING","KITCHEN","MASTER SUITE","STUDY","ENTRANCE","BEDROOM 02","BEDROOM 03","BEDROOM 04"],seq:1,zm:0.16},
+ {e:"03 — <b>Construction</b>",h:"Steel<br>and concrete.",c:"An exposed frame lets the ground floor open completely to the courtyard. Watch the envelope go.",
+  m:"xray",r:[],xr:1},
+ {e:"04 — <b>Levels</b>",h:"Two,<br>plus roof.",c:"Landscape, foundation, frame, ground floor, upper floor, roof — pulled apart as you read.",
+  m:"explode",r:[],ex:1},
+ {e:"05 — <b>Reception</b>",h:"52 m².",c:"Double height, glazed to the courtyard on two sides. This one, here.",
+  m:"plan",r:["LIVING"],zm:1},
+ {e:"06 — <b>Aspect</b>",h:"South-west.",c:"Which matters at exactly one time of day. The sun runs to dusk while you read this line.",
+  m:"night",r:[],sun:1}
+];
+var FINALE=[
+ {e:"",h:"This house<br>doesn't exist.",c:"Every line you just took apart was drawn by about sixty numbers in a script."},
+ {e:"",h:"But <em style='font-style:normal;color:var(--sun)'>yours</em><br>does.",c:"A project. A development. A listing. A postcode."},
+ {e:"",h:"Imagine what<br>it could become.",c:""},
+ {e:"Creative developer",h:"Sandeep<br>Madhavarapu",c:"Interactive digital experiences for architecture and property."}
+];
+var CHAPNAME=["Approach","Arrive","Explore","The property","Send me a building"];
+
+/* ---------- 07 · SCROLL STATE (single source of truth) ------------------ */
+var cv=$("#scene"), ctx=cv.getContext("2d"), CW=0, CH=0;
+if(!ctx){ throw new Error("MERIDIAN_NO_CANVAS"); }
+var journey=$("#journey"), arrival=$("#arrival"), explore=$("#explore"),
+    proof=$("#proof"), finale=$("#finale"), cta=$("#cta");
+var veil=$("#veil"), slot=$("[data-slot]"), tools=$("[data-tools]"), probe=$("[data-probe]"),
+    cue=$("[data-cue]"), chN=$("[data-chn]"), chL=$("[data-chl]"), progI=$("#prog i"),
+    ticks=$$("#ticks button"), clock=$("[data-clock]"), railItems=$$("#rail li");
+/* Each mode is art-directed to show the whole building, not derived from the
+   cinematic camera. p is the timeline position; zoom and cy are the desktop
+   framing; comp() adapts them per viewport. explode sits at 0.785 (full
+   separation) rather than 0.745 (which only reached ~65%). Verified to keep
+   100% of the building in frame with margin on every tested viewport. */
+var MODEP={
+  solid  :{p:0.46,  zoom:0.60, cy:0.52},
+  xray   :{p:0.46,  zoom:0.60, cy:0.52},
+  explode:{p:0.785, zoom:0.43, cy:0.50},
+  plan   :{p:0.865, zoom:0.66, cy:0.50},
+  dims   :{p:0.865, zoom:0.66, cy:0.50},
+  night  :{p:0.995, zoom:0.56, cy:0.52}
+};
+function modeP(m){ return (MODEP[m]||MODEP.solid).p; }
+/* per-mode vertical centre for the two short-viewport families */
+var MODE_CY_PHONE={solid:0.46,xray:0.46,explode:0.44,plan:0.46,dims:0.46,night:0.46};
+var MODE_CY_LAND ={solid:0.52,xray:0.52,explode:0.54,plan:0.52,dims:0.52,night:0.52};
+var MODE_ZOOM_LAND={solid:0.72,xray:0.72,explode:0.41,plan:0.72,dims:0.72,night:0.61};
+
+var S={ chapter:0, p:0, pT:0, scrollDriven:true, mode:"solid", xray:0, dissolve:0,
+        tod:null, yaw:0, pitch:0, dragging:false, hlRooms:[], hoverName:null,
+        px:-1, py:-1, mx:0, my:0, tmx:0, tmy:0, hidden:false,
+        /* continuous overrides — null means "let the timeline decide" */
+        exOv:null, xrOv:null, zoomT:0, zoom:0, amb:0, ambient:false, homeCam:false, modeFramed:false, pExHold:null, pBeatCp:null, pPrevTarget:null, doy:172,
+        /* hands-on section bookkeeping */
+        demo:null, card:"—", sect:0,
+        used:{drag:false,hover:false,mode:false,sun:false} };
+var M={}, dirty=true, paused=false, needDraw=true;
+
+/* heavy: reads layout once (resize / load). Caches each section's document
+   offset and height so the per-frame path never forces a synchronous layout. */
+var LAY={};
+function relayout(){
+  var sy=scrollY||pageYOffset;
+  function off(el){ var r=el.getBoundingClientRect(); return {top:r.top+sy, h:r.height}; }
+  LAY.j=off(journey); LAY.a=off(arrival); LAY.e=off(explore);
+  LAY.p=off(proof);   LAY.f=off(finale);  LAY.c=off(cta);
+  LAY.docH=document.body.scrollHeight-innerHeight;
+}
+/* cheap: derive viewport-relative rects from cached offsets + current scroll */
+function measure(){
+  var sy=scrollY||pageYOffset, vh=innerHeight;
+  function rect(o){ var top=o.top-sy; return {top:top, bottom:top+o.h, height:o.h}; }
+  M.j=rect(LAY.j); M.a=rect(LAY.a); M.e=rect(LAY.e);
+  M.p=rect(LAY.p); M.f=rect(LAY.f); M.c=rect(LAY.c);
+  M.docH=LAY.docH; M.y=sy;
+}
+
+/* ---------- 08b · one slot, one card at a time -------------------------- */
+var cards=[], cardOf={};
+function buildCards(){
+  [["j",JOURNEY],["a",ARRIVE],["e",EXPLORE],["p",PROOF],["f",FINALE]].forEach(function(pair){
+    pair[1].forEach(function(b,i){
+      var el=document.createElement("div");
+      el.className="slot"; el.style.opacity=0; el.style.visibility="hidden";
+      var tag=(pair[0]==="j"&&i===0)?"h1":"h2";
+      el.innerHTML=(b.e?'<span class="eyebrow">'+b.e+'</span>':'')
+        +'<'+tag+' class="headline'+((pair[0]==="f"||pair[0]==="a")?' big':'')+'">'+b.h+'</'+tag+'>'
+        +(b.c?'<p class="copy">'+b.c+'</p>':'')
+        +(b.k?'<div class="hint"><span>'+b.k.join('</span><span>')+'</span></div>':'');
+      slot.parentNode.appendChild(el);
+      cards.push(el); cardOf[pair[0]+i]=el;
+    });
+  });
+  slot.remove();
+}
+buildCards();
+var _op={};
+function showCard(key,o){
+  var el=cardOf[key]; if(!el) return;
+  if(Math.abs(o-(_op[key]||0))<0.004) return;
+  _op[key]=o;
+  el.style.opacity=o.toFixed(3);
+  el.style.visibility=o<0.006?"hidden":"visible";
+  if(!RM) el.style.transform="translateY("+((1-o)*14).toFixed(1)+"px)";
+}
+
+/* Cards hand over inside a short window at each band edge, so the next
+   line is already arriving as the previous one leaves. `h` is capped so
+   a wide band never buys itself a long blank stretch. */
+function bandFade(p,B){
+  var n=B.length-1,o=[],i;
+  for(i=0;i<n;i++) o.push(0);
+  for(i=0;i<n;i++){
+    var a=B[i],b=B[i+1],h=Math.min((b-a)*0.24,0.038),v=1;
+    if(p<a-0.001||p>b+0.001) continue;
+    if(i>0)   v=Math.min(v,cl((p-a)/h,0,1));
+    if(i<n-1) v=Math.min(v,cl((b-p)/h,0,1));
+    o[i]=cl(v,0,1);
+  }
+  return o;
+}
+function evenBands(n){ var B=[],i; for(i=0;i<=n;i++) B.push(i/n); return B; }
+var PBAND=evenBands(PROOF.length), FBAND=evenBands(FINALE.length),
+    EBAND=evenBands(EXPLORE.length), ABAND=evenBands(ARRIVE.length);
+
+/* journey scroll → model timeline */
+function jmap(x){
+  for(var i=0;i<JMAP.length-1;i++){
+    var a=JMAP[i],b=JMAP[i+1];
+    if(x<=b[0]||i===JMAP.length-2){
+      var t=cl((x-a[0])/((b[0]-a[0])||1),0,1);
+      return lerp(a[1],b[1],t);
+    }
+  }
+  return 0;
+}
+function bandIndex(p,B){
+  for(var i=B.length-2;i>=0;i--) if(p>=B[i]) return i;
+  return 0;
+}
+
+/* ---------- 10 · UI ----------------------------------------------------- */
+function setChapter(n){
+  if(n===S.chapter) return;
+  S.chapter=n;
+  track("chapter_entered",{chapter:n, name:CHAPNAME[n]});
+  chN.textContent="0"+(n+1)+" / 05"; chL.textContent=CHAPNAME[n];
+  for(var i=0;i<ticks.length;i++) ticks[i].setAttribute("aria-current",i===n?"true":"false");
+  for(i=0;i<railItems.length;i++){
+    railItems[i].setAttribute("aria-current",i===n?"true":"false");
+    railItems[i].setAttribute("data-done",i<n?"1":"0");
+  }
+}
+function setMode(m,byUser){
+  if(byUser){ S.used.mode=true; }
+  if(S.mode===m) return;
+  S.mode=m; dirty=true; needDraw=true;
+  $$("[data-mode]").forEach(function(b){ b.classList.toggle("on",b.getAttribute("data-mode")===m); });
+  if(byUser){ track("mode_selected",{mode:m}); if(typeof SHARE!=="undefined") SHARE.write(); }
+}
+function setProbe(n,t,a){
+  $("[data-probe-n]").textContent=n||"";
+  $("[data-probe-t]").textContent=t||PARTINFO[n]||"";
+  $("[data-probe-a]").textContent=a||"";
+}
+var cueT=$("[data-cue-t]");
+function setCue(txt){
+  if(!txt){ cue.style.opacity="0"; return; }
+  if(cueT.textContent!==txt) cueT.textContent=txt;
+  cue.style.opacity="1";
+}
+
+/* ---------- 08c · demonstrations ---------------------------------------
+   In the hands-on chapter, an untouched control demonstrates itself.
+   The moment the visitor uses that control, the demonstration stops for
+   good. This is what keeps MODE 2 alive without spending scroll on it. */
+var demoT0=0, DEMOPARTS=["ROOF SYSTEM","UPPER STOREY","STRUCTURAL FRAME","LIVING VOLUME",
+                         "REFLECTING POOL","TIMBER SCREEN","PODIUM"];
+var DEMOMODES=["xray","explode","plan","night","solid"];
+function setDemo(d){
+  if(d===S.demo) return;
+  if(S.demo==="hover"&&S.hoverName){ S.hoverName=null; }
+  S.demo=d; demoT0=performance.now(); dirty=true; needDraw=true;
+}
+function demoTick(now){
+  if(!S.demo) return;
+  var t=(now-demoT0)/1000;
+  if(S.demo==="drag"){
+    S.yaw=Math.sin(t*0.5)*0.40; S.pitch=Math.sin(t*0.31)*0.09; needDraw=true;
+  } else if(S.demo==="hover"){
+    var nm=DEMOPARTS[Math.floor(t/1.7)%DEMOPARTS.length];
+    if(nm!==S.hoverName){ S.hoverName=nm; setProbe(nm); dirty=true; needDraw=true; }
+  } else if(S.demo==="mode"){
+    setMode(DEMOMODES[Math.floor(t/2.3)%DEMOMODES.length]);
+  } else if(S.demo==="sun"){
+    setTod(0.5+0.46*Math.sin(t*0.42)); needDraw=true;
+  }
+}
+
+function commit(){
+  var i,o,k,cp,todWant=null;
+  var inJ=M.j.bottom>innerHeight*0.55;
+  var inA=!inJ && M.e.top>innerHeight*0.55;
+  var inE=!inJ && !inA && M.p.top>innerHeight*0.55;
+  var inP=!inJ && !inA && !inE && M.f.top>innerHeight*0.55;
+  var inF=!inJ && !inA && !inE && !inP && M.c.top>innerHeight*0.6;
+  var atEnd=M.c.top<=innerHeight*0.6;
+
+  /* Local progress, 0–1, for whichever chapter owns the viewport.
+     Each one is normalised over the exact window in which its chapter is
+     live — not over the section box. A section box reaches 100 % before
+     the chapter releases the viewport, and the difference is scroll the
+     visitor spends on a frozen picture. That gap was most of the old
+     problem, so nothing here uses the section box any more. */
+  var HOLD=innerHeight*0.55;
+  var jp=inJ?cl((-M.j.top)/Math.max(M.j.height-HOLD,1),0,1):0;
+  var ap=inA?cl((HOLD-M.a.top)/Math.max(M.a.height,1),0,1):0;
+  var ep=inE?cl((HOLD-M.e.top)/Math.max(M.e.height,1),0,1):0;
+  var pf=inP?cl((HOLD-M.p.top)/Math.max(M.p.height,1),0,1):0;
+  var ff=inF?cl((HOLD-M.f.top)/Math.max(M.f.height,1),0,1):(atEnd?1:0);
+
+  /* ---- MODE 1 · the timeline is the scrollbar ---- */
+  if(inJ){ S.scrollDriven=true; S.p=jmap(jp); S.pT=S.p; }
+  /* ---- the handover · the camera retreats from the threshold to the
+     three-quarter view the instruments are calibrated for. This is why
+     the arrival beat is worth 100vh: the house is stepping back. ---- */
+  else if(inA){ S.scrollDriven=false; S.pT=lerp(JEND,modeP(S.mode),cl(ap/0.92,0,1)); }
+  /* ---- MODE 3 · the finale keeps travelling to the last pixel ---- */
+  else if(inF||atEnd){ S.scrollDriven=false; S.pT=lerp(0.938,1.0,ff); }
+  /* ---- MODE 2 hands-on · the model state sets p ---- */
+  else if(inE){ S.scrollDriven=false; S.pT=modeP(S.mode); }
+  /* ---- the property chapter · every beat eases its target from the previous
+     beat's, so the model morphs between modes with continuous velocity rather
+     than snapping. cp/prevPT are set in the proof block below. ---- */
+  else if(inP){ S.scrollDriven=false;
+    var pRaw = (S.pExHold!=null) ? S.pExHold : modeP(S.mode);
+    var from = (S.pPrevTarget!=null) ? S.pPrevTarget : 0.46;
+    var ramp = (S.pBeatCp!=null) ? ss(0,0.34,S.pBeatCp) : 1;
+    S.pT = lerp(from, pRaw, ramp); }
+  else { S.scrollDriven=false; S.pT=modeP(S.mode); }
+
+  /* reset the continuous overrides; the chapters below opt back in */
+  S.exOv=null; S.xrOv=null; S.zoomT=0;
+
+  o = inJ?bandFade(jp,JBAND):null;
+  for(i=0;i<JOURNEY.length;i++) showCard("j"+i,o?o[i]:0);
+  if(inJ){ S.sect=jp; S.card="J"+bandIndex(jp,JBAND); S.hlRooms=[]; }
+
+  /* ---- arrival: the handover ---- */
+  o = inA?bandFade(ap,ABAND):null;
+  for(i=0;i<ARRIVE.length;i++) showCard("a"+i,o?o[i]:0);
+  if(inA){ S.sect=ap; S.card="A"+bandIndex(ap,ABAND); S.hlRooms=[]; }
+
+  /* ---- exploration: four prompts, and the model fills the gaps ---- */
+  o = inE?bandFade(ep,EBAND):null;
+  for(i=0;i<EXPLORE.length;i++) showCard("e"+i,o?o[i]:0);
+  S.ambient = inA||inE;
+  if(inE){
+    S.sect=ep; k=bandIndex(ep,EBAND); S.card="E"+k; S.hlRooms=[];
+    var want=EXPLORE[k].d;
+    setDemo((RM||S.used[want])?null:want);
+  } else if(S.demo) setDemo(null);
+
+  /* controls advertise whichever one the current prompt is about */
+  $$("[data-mode]").forEach(function(b){ b.classList.toggle("wants", inE&&S.demo==="mode"); });
+  $(".timebar").classList.toggle("wants", inE&&S.demo==="sun");
+
+  /* ---- the property: every figure moves the building ---- */
+  o = inP?bandFade(pf,PBAND):null;
+  for(i=0;i<PROOF.length;i++) showCard("p"+i,o?o[i]:0);
+  if(inP){
+    var n=PROOF.length, lead=0.30/n;
+    /* The model leads the type by a third of a band, so the change has
+       already begun by the time the next line finishes arriving. cp is
+       then measured across that card's real span — clamping the lead
+       instead would freeze the last fact for the final 5 % of the
+       chapter, which is exactly the kind of tail this rebuild removes. */
+    k=cl(Math.floor((pf+lead)*n),0,n-1);
+    var ca=Math.max(0,k/n-lead), cb=(k===n-1)?1:Math.min(1,(k+1)/n-lead);
+    cp=cl((pf-ca)/Math.max(cb-ca,1e-6),0,1);
+    var C=PROOF[k];
+    setMode(C.m);
+    /* resolve the raw p-target of any beat (explode holds pre-separation) so we
+       can ease from the previous beat's into this one */
+    function beatTarget(bi){ var B=PROOF[bi]; return B.ex ? 0.70 : modeP(B.m); }
+    S.pBeatCp = cp;
+    S.pPrevTarget = (k===0) ? 0.46 : beatTarget(k-1);
+    S.sect=pf; S.card="P"+k;
+    S.hlRooms = C.seq
+      ? C.r.slice(0, Math.max(1,Math.ceil(cl(cp/0.80,0,1)*C.r.length)))
+      : C.r;
+    if(C.xr)  S.xrOv=ss(0.02,0.72,cp);
+    if(C.ex)  S.exOv=ss(0.02,0.88,cp);
+    if(C.ex)  S.pExHold=0.70;    /* hold p before separation so exOv owns the pull-apart */
+    else      S.pExHold=null;
+    if(C.zm)  S.zoomT=ss(0.04,0.92,cp)*(C.zm===1?0.20:C.zm);
+    if(C.sun) todWant=lerp(0.56,1.0,cp);   /* linear: the sun never parks */
+  }
+
+  /* one owner for the light at any moment: the timeline in chapter one,
+     the fact being proved in chapter four, the demonstration or the
+     visitor's own slider in between. */
+  if(inJ){ if(S.tod!==null){ S.tod=null; dirty=true; needDraw=true; } }
+  else if(todWant!=null) setTod(todWant);
+  else if(S.demo==="sun"){ /* the demonstration has it */ }
+  else if(!S.used.sun && S.tod!==null){ S.tod=null; dirty=true; needDraw=true; }
+
+  /* ---- finale: the dissolve runs the whole length of the chapter ---- */
+  o = inF?bandFade(ff,FBAND):null;
+  for(i=0;i<FINALE.length;i++) showCard("f"+i,o?o[i]:0);
+  S.dissolve = inF?ss(0.06,0.99,ff):(atEnd?1:0);
+  if(inF){ S.sect=ff; S.card="F"+bandIndex(ff,FBAND); S.hlRooms=[]; }
+  if(atEnd){ S.sect=1; S.card="END"; if(!S._finaleSeen){ S._finaleSeen=true; track("finale_reached"); } }
+
+  /* MODE 3 takes the camera back: any orbit the visitor left behind eases
+     home so the property is argued from the framing that reads best */
+  S.homeCam = inP||inF||atEnd;
+
+  /* chrome: header + hairline + chapter mark + ONE contextual layer */
+  var wasOn=tools.classList.contains("on");
+  tools.classList.toggle("on", inA||inE);
+  if(inA||inE){ tools.removeAttribute("inert"); } else { tools.setAttribute("inert",""); }
+  S.modeFramed = inE;   /* the explore chapter is where the visitor studies modes */
+  if(!wasOn && inA){ tools.classList.add("arrived");
+    setTimeout(function(){ tools.classList.remove("arrived"); },2400); }
+
+  setCue( inJ ? (jp<0.045?"Scroll":null)
+        : inA ? "The controls are yours"
+        : inE ? (ep>0.86?"Keep scrolling":null)
+        : null );
+
+  veil.classList.toggle("plain", inF||atEnd);
+  veil.classList.toggle("gone", atEnd);
+  probe.style.opacity=(S.hoverName&&(inA||inE))?"1":"0";
+  S.hidden = atEnd && M.c.top<innerHeight*0.1;
+  setChapter(inJ?0:inA?1:inE?2:inP?3:4);
+  progI.style.width=(100*cl(M.y/Math.max(M.docH,1),0,1)).toFixed(2)+"%";
+}
+addEventListener("scroll",function(){dirty=true;needDraw=true;},{passive:true});
+
+/* ---------- composition: the building keeps to its own territory --------
+   Journey and finale keep the cinematic framing. The hands-on chapter, where
+   the visitor actually switches modes and studies a still model, uses the
+   art-directed per-mode framing so the whole building is always in shot. */
+function comp(){
+  var wide=innerWidth>=1024, land=!wide&&innerHeight<=520;
+  var b = wide ? {cx:0.70,cy:0.55,zoom:0.92}
+        : land ? {cx:0.60,cy:0.52,zoom:0.72}
+        : {cx:0.50,cy:0.34,zoom:0.88};
+  if(S.modeFramed){
+    var M=MODEP[S.mode]||MODEP.solid;
+    if(wide){ b.cx=((S.mode==="plan"||S.mode==="dims")?0.60:0.66); b.cy=M.cy; b.zoom=M.zoom; }
+    else if(land){ b.cx=0.60; b.cy=(MODE_CY_LAND[S.mode]||0.52); b.zoom=(MODE_ZOOM_LAND[S.mode]||0.60); }
+    else { b.cx=0.50; b.cy=(MODE_CY_PHONE[S.mode]||0.46); b.zoom=M.zoom*0.80; }
+  }
+  b.zoom *= (1+S.zoom);
+  return b;
+}
+/* performance tier: pick a DPR cap from what the device can plausibly sustain.
+   HIGH keeps full crispness on capable machines; LITE protects weak phones.
+   A runtime watchdog can drop a tier if frames consistently run long. */
+var PERF={
+  tier:"high", dprCap:2,
+  set:function(t){ this.tier=t; this.dprCap = t==="lite"?1.25 : t==="balanced"?1.5 : 2; }
+};
+(function(){
+  var cores=navigator.hardwareConcurrency||4;
+  var mem=navigator.deviceMemory||4;
+  var coarse=matchMedia("(hover:none),(pointer:coarse)").matches;
+  var small=Math.min(innerWidth,innerHeight)<420;
+  if((coarse&&small)||cores<=4||mem<=2) PERF.set("lite");
+  else if(coarse||cores<=6||mem<=4)     PERF.set("balanced");
+  else                                  PERF.set("high");
+})();
+function size(){
+  var r=cv.getBoundingClientRect();
+  var d=Math.min(devicePixelRatio||1, PERF.dprCap);
+  CW=r.width; CH=r.height;
+  cv.width=Math.max(1,(CW*d)|0); cv.height=Math.max(1,(CH*d)|0);
+  ctx.setTransform(d,0,0,d,0,0); needDraw=true;
+}
+
+/* ---------- 08d · SCROLL DEBUG (development only) -----------------------
+   Off unless the URL carries ?debug or the D key is pressed. When off,
+   no element is created and nothing is measured — delete this block and
+   the #dbg rules in the stylesheet to ship without it.
+
+   The dead-zone detector is the point of it. It builds a vector out of
+   everything the visitor can actually see change — timeline position,
+   camera XYZ, assembly, explode, plan, night, x-ray, dissolve, sun,
+   zoom — and divides the distance that vector travels by the distance
+   the page scrolled. Below the threshold, scroll is being spent on
+   nothing, and the overlay says so.
+   ------------------------------------------------------------------ */
+var DEBUG=/[?&]debug\b/i.test(location.search), dbg=null;
+var DEAD_MIN=1.1;                 /* units of visual change per 100px */
+function stateVec(){
+  var c=camera(S.p,0,0), st=stages(S.p);
+  return [S.p*240, c.e[0]*0.045, c.e[1]*0.045, c.e[2]*0.045,
+          st.build*70, st.explode*80, st.flat*80, st.night*60,
+          S.xray*70, S.dissolve*90, (S.tod==null?0.5:S.tod)*60, S.zoom*120];
+}
+function vdist(a,b){ var s=0,i; for(i=0;i<a.length;i++){ var d=a[i]-b[i]; s+=d*d; } return Math.sqrt(s); }
+function initDbg(){
+  if(dbg) return;
+  dbg=document.createElement("div"); dbg.id="dbg"; dbg.setAttribute("aria-hidden","true");
+  dbg.innerHTML='<h5><span>Scroll debug</span><span>D to hide</span></h5>'
+    +'<div class="row"><span>Chapter</span><b data-d="ch"></b></div>'
+    +'<div class="row"><span>Card</span><b data-d="card"></b></div>'
+    +'<div class="row"><span>Section</span><b data-d="sect"></b></div>'
+    +'<div class="bar"><i data-d="bar"></i></div>'
+    +'<div class="row"><span>Page</span><b data-d="page"></b></div>'
+    +'<div class="row"><span>Velocity</span><b data-d="vel"></b></div>'
+    +'<hr>'
+    +'<div class="row"><span>Timeline p</span><b data-d="p"></b></div>'
+    +'<div class="row"><span>Model</span><b data-d="model"></b></div>'
+    +'<div class="row"><span>Story</span><b data-d="story"></b></div>'
+    +'<div class="row"><span>Change /100px</span><b data-d="delta"></b></div>'
+    +'<div class="verdict idle" data-d="verdict">Idle</div>';
+  document.body.appendChild(dbg);
+  dbg._f={}; $$("[data-d]",dbg).forEach(function(e){ dbg._f[e.getAttribute("data-d")]=e; });
+}
+var dLastT=0,dLastY=0,dLastV=null,dVel=0,dDelta=0,dDeadMs=0;
+function dbgTick(){
+  var now=performance.now();
+  if(!dbg){ initDbg(); dLastT=now; dLastY=M.y||0; dLastV=stateVec(); }
+  if(dbg.style.display==="none") dbg.style.display="block";
+  var dt=now-dLastT; if(dt<90) return;
+  var y=M.y||0, v=stateVec();
+  var dy=Math.abs(y-dLastY), dv=vdist(v,dLastV||v);
+  dVel = dVel*0.6 + (dy/(dt/1000))*0.4;
+  var moving = dy>1.5;
+  if(moving){ dDelta = dDelta*0.55 + (dv/dy*100)*0.45; }
+  var dead = moving && dDelta<DEAD_MIN;
+  dDeadMs = dead ? dDeadMs+dt : 0;
+  dLastT=now; dLastY=y; dLastV=v;
+
+  var st=stages(S.p), f=dbg._f;
+  f.ch.textContent=(S.chapter+1)+" · "+CHAPNAME[S.chapter];
+  f.card.textContent=S.card;
+  f.sect.textContent=(S.sect*100).toFixed(1)+" %";
+  f.bar.style.width=(S.sect*100).toFixed(1)+"%";
+  f.page.textContent=(100*cl(y/Math.max(M.docH,1),0,1)).toFixed(1)+" %";
+  f.vel.textContent=Math.round(dVel)+" px/s";
+  f.p.textContent=S.p.toFixed(4)+(S.scrollDriven?" · scroll":" · state");
+  f.model.textContent=S.mode+(S.demo?" · demo "+S.demo:"");
+  f.story.textContent="b"+st.build.toFixed(2)+" x"+S.xray.toFixed(2)
+    +" e"+(S.exOv!=null?S.exOv:st.explode).toFixed(2)
+    +" f"+st.flat.toFixed(2)+" n"+st.night.toFixed(2)+" d"+S.dissolve.toFixed(2);
+  f.delta.textContent=dDelta.toFixed(2);
+  f.verdict.className="verdict"+(!moving?" idle":(dead?" dead":""));
+  f.verdict.textContent = !moving ? "Idle — not scrolling"
+    : dead ? ("Dead zone · "+(dDeadMs/1000).toFixed(1)+"s")
+    : "Earning it";
+}
+var DEBUG_ALLOWED=/[?&]debug\b/i.test(location.search);
+addEventListener("keydown",function(e){
+  if(!DEBUG_ALLOWED) return;   /* debug overlay is dev-only; never ships to clients */
+  if(e.metaKey||e.ctrlKey||e.altKey) return;
+  var t=e.target; if(t&&/^(input|textarea|select)$/i.test(t.tagName)) return;
+  if(e.key!=="d"&&e.key!=="D") return;
+  DEBUG=!DEBUG;
+  if(DEBUG){ initDbg(); dbg.style.display="block"; dbgTick(); }
+  else if(dbg) dbg.style.display="none";
+});
+
+/* ---------- 09 · loop --------------------------------------------------- */
+var _wdT=0,_wdSlow=0,_wdDone=false;
+function watchdog(now){
+  if(_wdDone||PERF.tier==="lite"){ _wdDone=true; return; }
+  if(_wdT){
+    var dt=now-_wdT;
+    if(dt>28) _wdSlow++; else _wdSlow=Math.max(0,_wdSlow-1);
+    if(_wdSlow>=30){                 /* ~30 slow frames in a row */
+      PERF.set(PERF.tier==="high"?"balanced":"lite");
+      size(); _wdSlow=0;
+      if(PERF.tier==="lite") _wdDone=true;
+    }
+  }
+  _wdT=now;
+}
+function frame(now){
+  requestAnimationFrame(frame);
+  if(paused) return;
+  demoTick(now||performance.now());
+  if(dirty){dirty=false;measure();commit();}
+  if(CW && !S.hidden){
+    var xw=(S.xrOv!=null)?S.xrOv:((S.mode==="xray")?1:0);
+    var tw = Math.abs(S.pT-S.p)>0.0005 || Math.abs(xw-S.xray)>0.003
+          || Math.abs(S.tmx-S.mx)>0.0008 || Math.abs(S.tmy-S.my)>0.0008
+          || Math.abs(S.zoomT-S.zoom)>0.0008
+          || Math.abs(S.yaw)>0.0005 || Math.abs(S.pitch)>0.0005 || S.dragging;
+    if(S.scrollDriven||S.homeCam){
+      if(Math.abs(S.yaw)>0.0004||Math.abs(S.pitch)>0.0004){
+        S.yaw+=(0-S.yaw)*0.08; S.pitch+=(0-S.pitch)*0.08; needDraw=true;
+      } else { S.yaw=0; S.pitch=0; }
+    }
+    if(!S.scrollDriven) S.p+=(S.pT-S.p)*(RM?1:0.075);
+    /* a three-degree breath, only where the visitor is in charge, so the
+       hands-on chapter still reads as alive if they never touch it */
+    var ambT=(S.ambient&&!S.dragging&&!RM)?Math.sin((now||0)*0.00022)*0.052:0;
+    if(Math.abs(ambT-S.amb)>0.0002){ S.amb+=(ambT-S.amb)*0.06; needDraw=true; }
+    else if(S.amb!==ambT){ S.amb=ambT; needDraw=true; }
+    S.xray+=(xw-S.xray)*(RM?1:0.09);
+    S.zoom+=(S.zoomT-S.zoom)*(RM?1:0.07);
+    S.mx+=(S.tmx-S.mx)*0.06; S.my+=(S.tmy-S.my)*0.06;
+    if(!(tw||needDraw)){ if(DEBUG) dbgTick(); return; }
+    needDraw=false;
+    watchdog(now||performance.now());
+    /* keep the clock honest to the timeline sun while the visitor isn't driving it */
+    if(S.tod===null && tools.classList.contains("on")){
+      var ct=clockText(timelineTod(S.p));
+      if(clock.textContent!==ct) clock.textContent=ct;
+    }
+    var c=comp();
+    var r=drawScene(ctx,CW,CH,S.p,S.mx,S.my,{
+      cx:c.cx, cy:c.cy, zoom:c.zoom, xray:S.xray, dissolve:S.dissolve, tod:S.tod,
+      yaw:S.yaw+S.amb, pitch:S.pitch, hlRooms:S.hlRooms, explodeOv:S.exOv,
+      doy:S.doy, dims:(S.mode==="dims"), hoverPart:S.hoverName, hoverRoom:S.hoverName});
+    if(S.demo==="hover"){ /* the building is pointing at itself */ }
+    else if(!TOUCH && S.px>=0 && !S.scrollDriven && !S.homeCam && S.dissolve<0.1){
+      var hit=null,i;
+      if(r.flat>0.5){ for(i=0;i<r.rooms.length;i++) if(pointInPoly(S.px,S.py,r.rooms[i].poly)){hit=r.rooms[i];break;} }
+      else { for(i=0;i<r.parts.length;i++) if(pointInPoly(S.px,S.py,r.parts[i].poly)){hit=r.parts[i];break;} }
+      var nn=hit?hit.n:null;
+      if(nn!==S.hoverName){
+        S.hoverName=nn; dirty=true; needDraw=true;
+        if(hit){ S.used.hover=true; setProbe(hit.n,hit.t,hit.a); }
+      }
+    } else if(S.hoverName){ S.hoverName=null; dirty=true; needDraw=true; }
+  }
+  if(DEBUG) dbgTick();
+}
+document.addEventListener("visibilitychange",function(){paused=!!document.hidden;if(!paused){dirty=true;needDraw=true;}});
+
+/* ---------- 09b · instruments ------------------------------------------ */
+$$("[data-mode]").forEach(function(b){ b.addEventListener("click",function(){ setMode(b.getAttribute("data-mode"),true); }); });
+
+/* ---------- shareable URL state ( #plan · #night&t=1930 · #xray ) -------- */
+var SHARE=(function(){
+  var VALID={solid:1,xray:1,explode:1,plan:1,night:1};
+  function todToClock(tod){ return Math.round(lerp(5*60,23*60,cl(tod,0,1))); }        /* -> minutes */
+  function clockToTod(mins){ return cl((mins-5*60)/((23-5)*60),0,1); }
+  function parse(hash){
+    hash=(hash||"").replace(/^#/,""); if(!hash) return null;
+    var parts=hash.split("&"), out={};
+    if(VALID[parts[0]]) out.mode=parts[0];
+    for(var i=0;i<parts.length;i++){
+      var m=parts[i].match(/^t=(\d{3,4})$/);
+      if(m){ var v=+m[1], hh=Math.floor(v/100), mm=v%100;
+        if(hh>=5&&hh<=23&&mm<60) out.tod=clockToTod(hh*60+mm); }
+    }
+    return out.mode||out.tod!=null ? out : null;
+  }
+  function build(){
+    var h="#"+(S.mode||"solid");
+    if(S.tod!=null){ var mins=todToClock(S.tod), hh=Math.floor(mins/60), mm=mins%60;
+      h+="&t="+hh+("0"+mm).slice(-2); }
+    return h;
+  }
+  var writeT=0, muted=false;
+  function write(){
+    if(muted) return;
+    clearTimeout(writeT);
+    writeT=setTimeout(function(){
+      try{ history.replaceState(null,"",build()); }catch(e){}
+    },220);
+  }
+  function applyFromHash(){
+    var s=parse(location.hash); if(!s) return false;
+    muted=true;
+    if(s.mode){ setMode(s.mode); }
+    if(s.tod!=null){ setTod(s.tod); S.used.sun=true; }
+    setTimeout(function(){ muted=false; },600);
+    return s;
+  }
+  return {parse:parse, build:build, write:write, applyFromHash:applyFromHash};
+})();
+
+/* copy-this-view button lives with the tools; wired after the tools exist */
+(function(){
+  var copyBtn=$("[data-copyview]");
+  if(!copyBtn) return;
+  copyBtn.addEventListener("click",function(){
+    var url=location.origin+location.pathname+SHARE.build();
+    var done=function(){ var old=copyBtn.getAttribute("data-label")||copyBtn.textContent;
+      copyBtn.textContent="Copied"; track("share_copied",{mode:S.mode});
+      setTimeout(function(){ copyBtn.textContent=old; },1400); };
+    if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(url).then(done,done); }
+    else { try{ var ta=document.createElement("textarea"); ta.value=url; document.body.appendChild(ta);
+      ta.select(); document.execCommand("copy"); ta.remove(); done(); }catch(e){} }
+  });
+})();
+
+/* ---------- "your property": live plan relabel/rescale + honest capture ---- */
+(function(){
+  var root=$("[data-yp]"); if(!root) return;
+  var elName=$("[data-yp-name]"), elLoc=$("[data-yp-loc]"), elArea=$("[data-yp-area]"),
+      beds=$("[data-yp-beds]"), svg=$("[data-pv-svg]"),
+      pvName=$("[data-pv-name]"), pvLoc=$("[data-pv-loc]"), pvBeds=$("[data-pv-beds]"),
+      pvArea=$("[data-pv-area]"), pvRooms=$("[data-pv-rooms]"),
+      drop=$("[data-yp-drop]"), fileInput=$("[data-yp-file]"), filesOut=$("[data-yp-files]"),
+      sendBtn=$("[data-yp-send]");
+  var DEFAULT_AREA=286, files=[];
+  var st={ name:"", loc:"", area:null, beds:4 };
+
+  var xs=[],zs=[]; ROOMS.forEach(function(r){ xs.push(r.x0,r.x1); zs.push(r.z0,r.z1); });
+  var minX=Math.min.apply(null,xs), maxX=Math.max.apply(null,xs),
+      minZ=Math.min.apply(null,zs), maxZ=Math.max.apply(null,zs);
+  var pad=10, sX=(300-pad*2)/(maxX-minX), sZ=(150-pad*2)/(maxZ-minZ), s=Math.min(sX,sZ);
+  var offX=pad+((300-pad*2)-(maxX-minX)*s)/2, offZ=pad+((150-pad*2)-(maxZ-minZ)*s)/2;
+  function PX(x){ return offX+(x-minX)*s; } function PZ(z){ return offZ+(z-minZ)*s; }
+
+  var BASE_TOTAL=(function(){ var t=0; ROOMS.forEach(function(r){ t+=parseFloat(r.a); }); return t; })();
+
+  function esc(t){ return String(t).replace(/[<>&]/g,function(c){return c==="<"?"&lt;":c===">"?"&gt;":"&amp;";}); }
+  function render(){
+    var wantBeds=st.beds, area=st.area||DEFAULT_AREA, scale=area/BASE_TOTAL;
+    var bedList=ROOMS.filter(function(r){return r.bed;});
+    var activeBeds={}; for(var i=0;i<Math.min(wantBeds,bedList.length);i++) activeBeds[bedList[i].n]=1;
+    var extraBeds=Math.max(0,wantBeds-bedList.length);
+    var svgParts="", shownRooms=0;
+    ROOMS.forEach(function(r){
+      var isBed=r.bed, active=!isBed||activeBeds[r.n];
+      var cls="pvroom"+(isBed&&active?" bed":"")+(isBed&&!active?" dim":"");
+      var x=PX(r.x0), y=PZ(r.z0), w=(r.x1-r.x0)*s, h=(r.z1-r.z0)*s;
+      var val=parseFloat(r.a)*scale;
+      svgParts+='<rect class="'+cls+'" x="'+x.toFixed(1)+'" y="'+y.toFixed(1)+'" width="'+w.toFixed(1)+'" height="'+h.toFixed(1)+'"/>';
+      if(active && w>26 && h>14){
+        var cx=x+w/2, cy=y+h/2;
+        svgParts+='<text class="pvlabel" x="'+cx.toFixed(1)+'" y="'+(cy-1).toFixed(1)+'" text-anchor="middle">'+r.n+'</text>';
+        svgParts+='<text class="pvarea" x="'+cx.toFixed(1)+'" y="'+(cy+7).toFixed(1)+'" text-anchor="middle">'+Math.round(val)+' m\u00B2</text>';
+      }
+      if(active) shownRooms++;
+    });
+    svg.innerHTML=svgParts;
+    pvName.textContent=st.name||"Meridian House";
+    pvLoc.textContent=st.loc||"demo project";
+    pvBeds.textContent=wantBeds;
+    pvArea.textContent=Math.round(area)+" m\u00B2";
+    pvRooms.textContent=shownRooms+extraBeds;
+  }
+
+  elName.addEventListener("input",function(){ st.name=elName.value.trim(); render(); });
+  elLoc.addEventListener("input",function(){ st.loc=elLoc.value.trim(); render(); });
+  elArea.addEventListener("input",function(){ var v=parseFloat(elArea.value); st.area=(v>=20&&v<=2000)?v:null; render(); });
+  $$("button",beds).forEach(function(b){ b.addEventListener("click",function(){
+    st.beds=+b.getAttribute("data-bed");
+    $$("button",beds).forEach(function(x){ x.classList.toggle("on",x===b); });
+    render(); track("yourprop_edited",{field:"beds",value:st.beds});
+  }); });
+
+  function addFiles(list){
+    for(var i=0;i<list.length;i++){ if(files.length<6) files.push(list[i].name); }
+    filesOut.textContent=files.length?("Attached: "+files.join(", ")):"";
+    if(files.length) track("yourprop_file_added",{count:files.length});
+  }
+  drop.addEventListener("click",function(){ fileInput.click(); });
+  drop.addEventListener("keydown",function(e){ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); fileInput.click(); } });
+  fileInput.addEventListener("change",function(){ addFiles(fileInput.files); });
+  ["dragenter","dragover"].forEach(function(ev){ drop.addEventListener(ev,function(e){ e.preventDefault(); drop.classList.add("over"); }); });
+  ["dragleave","drop"].forEach(function(ev){ drop.addEventListener(ev,function(e){ e.preventDefault(); drop.classList.remove("over"); }); });
+  drop.addEventListener("drop",function(e){ if(e.dataTransfer&&e.dataTransfer.files) addFiles(e.dataTransfer.files); });
+
+  function buildMessage(){
+    var n=st.name||"my project", L=st.loc, a=st.area, b=st.beds;
+    var msg="Hi Sandeep, I experienced your Meridian demo and I'd like an interactive experience for "+n+".";
+    var bits=[]; if(L) bits.push("Location: "+L); bits.push("Bedrooms: "+b);
+    if(a) bits.push("Internal area: "+Math.round(a)+" m\u00B2");
+    if(files.length) bits.push("I have "+files.length+" file"+(files.length>1?"s":"")+" to send ("+files.join(", ")+").");
+    return msg+"\n\n"+bits.join("\n");
+  }
+  sendBtn.addEventListener("click",function(){
+    track("yourprop_send",{beds:st.beds, hasArea:!!st.area, hasFiles:files.length>0});
+    window.open("https://wa.me/15714749242?text="+encodeURIComponent(buildMessage()),"_blank","noopener");
+  });
+
+  render();
+})();
+var slider=$("[data-time]");
+function clockText(tod){
+  var m=Math.round(lerp(5*60,23*60,cl(tod,0,1)));
+  return ("0"+Math.floor(m/60)).slice(-2)+":"+("0"+(m%60)).slice(-2);
+}
+/* the sun the timeline is actually showing, expressed as a 0..1 clock value */
+function timelineTod(p){
+  var S=stages(p);
+  return Math.min(1, ss(0.06,0.56,p)*0.78 + S.night*0.9);
+}
+function setTod(v){
+  v=cl(v,0,1);
+  if(S.tod===v) return;
+  S.tod=v; dirty=true; needDraw=true;
+  if(+slider.value!==Math.round(v*1000)) slider.value=Math.round(v*1000);
+  clock.textContent=clockText(v);
+}
+slider.addEventListener("input",function(){ S.used.sun=true; setTod(slider.value/1000); track("sun_used"); if(typeof SHARE!=="undefined") SHARE.write(); });
+(function(){
+  var season=$("[data-season]"); if(!season) return;
+  $$("button",season).forEach(function(b){ b.addEventListener("click",function(){
+    S.doy=+b.getAttribute("data-doy");
+    $$("button",season).forEach(function(x){ x.classList.toggle("on",x===b); });
+    /* season only reads through the real-solar path, so ensure the sun is user-driven */
+    if(S.tod==null){ setTod(0.5); }
+    S.used.sun=true; dirty=true; needDraw=true;
+    track("season_changed",{doy:S.doy});
+  }); });
+})();
+/* start with the clock honest to the opening sun, then hand time back to the timeline */
+clock.textContent=clockText(timelineTod(0)); S.tod=null;
+/* CTA / contact click analytics (delegated: covers header, finale, fallback) */
+document.addEventListener("click",function(e){
+  var a=e.target.closest&&e.target.closest("a,button"); if(!a) return;
+  var href=a.getAttribute&&a.getAttribute("href")||"";
+  if(a.hasAttribute&&a.hasAttribute("data-wa")||/wa\.me|api\.whatsapp/.test(href)) track("whatsapp_clicked",{where:a.className||"link"});
+  else if(/^tel:/.test(href)) track("call_clicked");
+  else if(/^mailto:/.test(href)) track("email_clicked");
+},true);
+cv.addEventListener("pointerdown",function(e){
+  if(S.scrollDriven||S.homeCam||S.dissolve>0.1) return;
+  if(!S.used.drag) track("orbit_used");
+  S.used.drag=true;
+  S.dragging=true; S._dx=e.clientX; S._dy=e.clientY; S._y0=S.yaw; S._p0=S.pitch;
+  if(cv.setPointerCapture) cv.setPointerCapture(e.pointerId);
+});
+var _travel=0,_lx=0,_ly=0;
+cv.addEventListener("pointermove",function(e){
+  var r=cv.getBoundingClientRect(); S.px=e.clientX-r.left; S.py=e.clientY-r.top; needDraw=true;
+  /* 40px of deliberate travel across the model, not a resting cursor,
+     is what counts as "the visitor is pointing at things themselves" */
+  if(!S.used.hover&&!S.scrollDriven&&!S.homeCam){
+    _travel+=Math.abs(e.clientX-_lx)+Math.abs(e.clientY-_ly);
+    if(_travel>40){ S.used.hover=true; if(S.demo==="hover") setDemo(null); }
+  }
+  _lx=e.clientX; _ly=e.clientY;
+  if(!S.dragging) return;
+  S.yaw=S._y0+(e.clientX-S._dx)*0.005;
+  S.pitch=cl(S._p0+(e.clientY-S._dy)*0.0022,-0.5,0.9); dirty=true;
+});
+function endDrag(){ S.dragging=false; }
+cv.addEventListener("pointerup",endDrag); cv.addEventListener("pointercancel",endDrag);
+cv.addEventListener("pointerleave",function(){ endDrag(); S.px=-1; S.py=-1; });
+if(!TOUCH) addEventListener("mousemove",function(e){ S.tmx=e.clientX/innerWidth-0.5; S.tmy=e.clientY/innerHeight-0.5; },{passive:true});
+
+/* ---------- 10b · navigation ------------------------------------------- */
+var CHAPS=[journey,arrival,explore,proof,cta];
+function toEl(el){ el.scrollIntoView({behavior:RM?"auto":"smooth",block:"start"}); }
+ticks.forEach(function(b){ b.addEventListener("click",function(){ toEl(CHAPS[+b.getAttribute("data-ch")]); }); });
+$$("#rail button").forEach(function(b){ b.addEventListener("click",function(){ toEl(CHAPS[+b.getAttribute("data-ch")]); }); });
+$("[data-replay]").addEventListener("click",function(){
+  var fade=document.createElement("div");
+  fade.style.cssText="position:fixed;inset:0;z-index:880;background:var(--ink);opacity:0;"
+    +"transition:opacity .42s "+ "cubic-bezier(.16,.84,.28,1)"+";pointer-events:none";
+  document.body.appendChild(fade);
+  requestAnimationFrame(function(){ fade.style.opacity="1"; });
+  setTimeout(function(){
+    S.hlRooms=[]; setMode("solid"); S.tod=null; S.yaw=0; S.pitch=0;
+    S.p=0; S.pT=0; S.zoom=0; S.zoomT=0; S.dissolve=0;
+    S.used={drag:false,hover:false,mode:false,sun:false};
+    clock.textContent=clockText(timelineTod(0));
+    scrollTo({top:0,behavior:"auto"});     /* instant, not a reverse-scroll */
+    dirty=true; needDraw=true;
+    requestAnimationFrame(function(){ fade.style.opacity="0";
+      setTimeout(function(){ fade.remove(); }, 460); });
+  }, RM?0:440);
+});
+/* ---------- privacy-light analytics: event names only, no personal data ---- */
+function track(name, detail){
+  try{
+    var ev={e:name, t:Date.now()};
+    if(detail && typeof detail==="object") for(var k in detail) if(typeof detail[k]!=="object") ev[k]=detail[k];
+    (window.meridianEvents=window.meridianEvents||[]).push(ev);
+    if(window.dataLayer&&window.dataLayer.push) window.dataLayer.push(Object.assign({event:"meridian_"+name},ev));
+    dispatchEvent(new CustomEvent("meridian:"+name,{detail:ev}));
+  }catch(e){}
+}
+
+$$('a[href^="#"]').forEach(function(a){ a.addEventListener("click",function(e){
+  var el=document.querySelector(a.getAttribute("href")); if(el){ e.preventDefault(); toEl(el); } }); });
+
+/* ---------- autoplay reel: the whole experience in 25 seconds ---------- */
+(function(){
+  var film=$("[data-film]"), offer=$("[data-film-offer]"), bar=$("[data-playbar]"),
+      pp=$("[data-film-pp]"), prog=$("[data-film-prog]"), tc=$("[data-film-tc]"), take=$("[data-film-take]");
+  var DUR=25000, playing=false, paused2=false, t0=null, pauseAt=null, raf=0, ignore=false, offered=false;
+  function ease(x){ return x<0.5 ? 2*x*x : 1-Math.pow(-2*x+2,2)/2; }
+  function fmt(ms){ var s=Math.max(0,Math.round(ms/1000)); return "0:"+("0"+s).slice(-2); }
+  function docMax(){ return Math.max(1, document.body.scrollHeight-innerHeight); }
+  function tick(now){
+    if(!playing) return;
+    if(t0===null){ t0=now; }
+    if(paused2){ if(pauseAt===null) pauseAt=now; raf=requestAnimationFrame(tick); return; }
+    if(pauseAt!==null){ t0+=(now-pauseAt); pauseAt=null; }   /* absorb the paused gap */
+    var el=cl(now-t0,0,DUR), x=cl(el/DUR,0,1), ye=ease(x);
+    ignore=true; scrollTo({top:ye*docMax(),behavior:"auto"}); ignore=false;
+    prog.style.width=(x*100).toFixed(2)+"%";
+    tc.textContent=fmt(el)+" / 0:25";
+    if(x>=1){ stop(true); return; }
+    raf=requestAnimationFrame(tick);
+  }
+  function start(){
+    if(playing) return;
+    hideOffer(); film.classList.add("hide");
+    ignore=true; scrollTo({top:0,behavior:"auto"}); ignore=false;
+    playing=true; paused2=false; t0=null; pauseAt=null;
+    bar.classList.add("on"); pp.textContent="Pause";
+    raf=requestAnimationFrame(tick);
+    track("autoplay_started");
+  }
+  function stop(completed){
+    if(!playing) return;
+    playing=false; cancelAnimationFrame(raf);
+    bar.classList.remove("on");
+    if(completed) track("autoplay_completed"); else track("autoplay_takeover");
+  }
+  function pauseToggle(){
+    if(!playing) return;
+    paused2=!paused2; pp.textContent=paused2?"Resume":"Pause";
+  }
+  function hideOffer(){ offer.classList.remove("on"); }
+  function showOffer(){ if(offered||playing) return; offered=true; offer.classList.add("on");
+    setTimeout(hideOffer, 9000); }
+  if(film) film.addEventListener("click",start);
+  if(bar){ pp.addEventListener("click",pauseToggle); take.addEventListener("click",function(){ stop(false); }); }
+  var go=$("[data-film-go]"), no=$("[data-film-no]");
+  if(go) go.addEventListener("click",start);
+  if(no) no.addEventListener("click",hideOffer);
+  /* any genuine user input hands control straight back */
+  function userTook(){ if(playing) stop(false); hideOffer(); }
+  addEventListener("wheel",function(){ if(!ignore) userTook(); },{passive:true});
+  addEventListener("touchmove",function(){ if(!ignore) userTook(); },{passive:true});
+  addEventListener("keydown",function(e){ if(/Arrow|PageUp|PageDown|Home|End| /.test(e.key)) userTook(); });
+  /* hide the pill once the visitor scrolls past the opening on their own */
+  addEventListener("scroll",function(){ if(ignore) return;
+    if((scrollY||pageYOffset) > innerHeight*0.4) film.classList.add("hide"); },{passive:true});
+  /* auto-offer after a few seconds of stillness at the top */
+  var idle=setTimeout(function(){
+    if((scrollY||pageYOffset) < innerHeight*0.3 && !playing) showOffer();
+  }, 5200);
+  addEventListener("scroll",function(){ clearTimeout(idle); },{passive:true, once:true});
+})();
+
+/* ---------- 11 · cursor, reveals, curtain, a11y ------------------------- */
+if(!TOUCH){
+  var cz=$("#cz"), czd=$("#czd"), czl=$("span",cz), mx=innerWidth/2,my=innerHeight/2,rx=mx,ry=my;
+  document.body.classList.add("z-on");
+  addEventListener("mousemove",function(e){ mx=e.clientX;my=e.clientY;document.body.classList.remove("z-off"); },{passive:true});
+  addEventListener("mouseleave",function(){ document.body.classList.add("z-off"); });
+  document.addEventListener("pointerover",function(e){
+    var t=e.target.closest?e.target.closest("[data-cz],a,button,#scene"):null;
+    document.body.classList.remove("z-lg","z-sm","z-xr");
+    if(!t) return;
+    var m=t.getAttribute&&t.getAttribute("data-cz");
+    if(m){ document.body.classList.add("z-"+m); czl.textContent=t.getAttribute("data-cz-l")||""; }
+    else if(t.id==="scene"){
+      if(!S.scrollDriven&&!S.homeCam){ document.body.classList.add("z-lg");
+        czl.textContent=(S.mode==="plan"?"Rooms":(S.mode==="xray"?"Inspect":"Drag")); }
+      else document.body.classList.add("z-sm");
+    } else document.body.classList.add("z-sm");
+  });
+  (function l(){ rx+=(mx-rx)*0.19; ry+=(my-ry)*0.19;
+    cz.style.transform="translate3d("+rx.toFixed(1)+"px,"+ry.toFixed(1)+"px,0)";
+    czd.style.transform="translate3d("+mx+"px,"+my+"px,0)"; requestAnimationFrame(l); })();
+  $$("[data-mag]").forEach(function(el){
+    var s=parseFloat(el.getAttribute("data-mag"))||18,r=null,x=0,y=0,tx=0,ty=0;
+    el.addEventListener("pointerenter",function(){ r=el.getBoundingClientRect(); });
+    el.addEventListener("pointerleave",function(){ tx=0;ty=0; });
+    el.addEventListener("pointermove",function(e){ if(!r)return;
+      tx=cl((e.clientX-(r.left+r.width/2))/r.width,-1,1)*s; ty=cl((e.clientY-(r.top+r.height/2))/r.height,-1,1)*s; });
+    (function m(){ x+=(tx-x)*0.16;y+=(ty-y)*0.16;
+      el.style.transform=(Math.abs(x)>0.02||Math.abs(y)>0.02)?"translate3d("+x.toFixed(2)+"px,"+y.toFixed(2)+"px,0)":"";
+      requestAnimationFrame(m); })();
+  });
+}
+if("IntersectionObserver" in window){
+  var io=new IntersectionObserver(function(en){ en.forEach(function(x){
+    if(x.isIntersecting){ x.target.classList.add("on"); io.unobserve(x.target); } }); },{rootMargin:"0px 0px -10% 0px"});
+  $$(".rv").forEach(function(e){ io.observe(e); });
+} else $$(".rv").forEach(function(e){ e.classList.add("on"); });
+
+var shown=false;
+function show(){ if(shown)return; shown=true; var c=$("#cur0");
+  c.classList.add("off"); setTimeout(function(){c.style.display="none";},1050); }
+var fo=false,lo=false;
+function maybe(){ if(fo&&lo) setTimeout(show,RM?100:460); }
+(function(){ var d=false; function done(){ if(d)return; d=true; fo=true; maybe(); }
+  setTimeout(done,1400);
+  if(document.fonts&&document.fonts.load){
+    try{ Promise.all([document.fonts.load('640 1em "Archivo"'),document.fonts.load('400 1em "IBM Plex Mono"')])
+      .then(done)["catch"](done);}catch(e){done();}
+  } else done(); })();
+addEventListener("load",function(){lo=true;maybe();relayout();measure();dirty=true;});
+setTimeout(show,RM?600:3000);
+
+var rt=0;
+addEventListener("resize",function(){clearTimeout(rt);rt=setTimeout(function(){size();relayout();measure();commit();},120);dirty=true;},{passive:true});
+addEventListener("orientationchange",function(){setTimeout(function(){size();relayout();measure();commit();},250);});
+relayout(); size(); measure(); commit(); requestAnimationFrame(frame);
+
+/* if the link carries a shared view, land the recipient in the hands-on
+   chapter with that mode + time already applied */
+(function(){
+  var shared=SHARE.parse(location.hash);
+  if(!shared) return;
+  var applied=false;
+  var apply=function(){
+    if(applied) return; applied=true;
+    relayout();
+    var y=(LAY.e?LAY.e.top:0) + (LAY.e?LAY.e.h*0.35:0) - innerHeight*0.5;
+    scrollTo({top:Math.max(0,y),behavior:"auto"});
+    SHARE.applyFromHash();
+    dirty=true; needDraw=true;
+    track("opened_shared_view",{mode:shared.mode||"solid"});
+  };
+  addEventListener("load",function(){ setTimeout(apply, RM?50:200); });
+})();
+}catch(err){
+  /* boot failed (no canvas, blocked API, thrown init) — degrade to the
+     static contact card instead of a permanent black curtain */
+  try{
+    var c0=document.getElementById("cur0");
+    if(c0){ c0.classList.remove("off"); c0.classList.add("stuck");
+      var inner=c0.querySelector(".c0"); if(inner) inner.classList.add("forcefb"); }
+    document.documentElement.classList.add("boot-failed");
+  }catch(e){}
+}
+})();
+
+</script>
+</body>
+</html>
