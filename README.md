@@ -1,7 +1,9 @@
 # Meridian
 
 <!-- atlas:overview -->
-![Scroll / camera / house](docs/overview-flow.svg)
+![Scrolling through the Meridian architectural canvas](docs/walkthrough.gif)
+
+This recording follows the camera as you scroll through the house. [Inspect the canvas renderer](index.html).
 
 [**Project guide ↗**](https://sandeepmadhavarapu.github.io/SandeepMadhavarapu/atlas/#0/12) · [Evidence](index.html) · [Other projects](https://sandeepmadhavarapu.github.io/SandeepMadhavarapu/atlas/)
 
