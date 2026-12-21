@@ -1,5 +1,24 @@
 # Meridian
 
+<!-- atlas:overview -->
+![Scroll / camera / house](docs/overview-flow.svg)
+
+[**Project guide ↗**](https://sandeepmadhavarapu.github.io/SandeepMadhavarapu/atlas/#0/12) · [Evidence](index.html) · [Other projects](https://sandeepmadhavarapu.github.io/SandeepMadhavarapu/atlas/)
+
+<details>
+<summary>Explore one house through scroll.</summary>
+
+One canvas drives the architectural sequence without a 3D library.
+
+**Evidence** — The project includes a scroll audit and smoke test.
+
+**Limits** — Concept study. Rendering depends on the device.
+
+**Try it** — Open index.html and run node tools/scroll-audit.js after setup.
+
+</details>
+<!-- /atlas:overview -->
+
 An interactive architecture experience. One canvas, one house, no 3D library.
 
 `index.html` is the whole site — open it in a browser, or drop it on any static host.
